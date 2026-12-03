@@ -109,7 +109,7 @@
           </span>
 
           <h2
-            class="text-3xl md:text-7xl font-danger-slanted text-white mb-2 uppercase tracking-tighter leading-none italic"
+            class="text-3xl md:text-7xl font-black text-white mb-2 uppercase tracking-tighter leading-none italic"
           >
             {{ nextEvent().title }}
           </h2>
@@ -128,7 +128,9 @@
               >
             </div>
             <div class="flex flex-col border-b-2 border-white/10 pb-2">
-              <span class="text-2xl md:text-4xl font-black text-white">{{ countdown().hours }}</span>
+              <span class="text-2xl md:text-4xl font-black text-white">{{
+                countdown().hours
+              }}</span>
               <span class="text-[9px] uppercase text-gray-500 font-black tracking-widest">Ore</span>
             </div>
             <div class="flex flex-col border-b-2 border-white/10 pb-2">
@@ -141,7 +143,9 @@
               <span class="text-2xl md:text-4xl font-black text-purple-600 animate-pulse">
                 {{ countdown().seconds }}
               </span>
-              <span class="text-[9px] uppercase text-purple-400 font-black tracking-widest">Sec</span>
+              <span class="text-[9px] uppercase text-purple-400 font-black tracking-widest"
+                >Sec</span
+              >
             </div>
           </div>
 
@@ -176,7 +180,8 @@
           <p
             class="text-gray-300 leading-tight mb-8 md:mb-12 text-base md:text-lg font-medium border-l-2 border-white/20 pl-4 md:pl-6 italic"
           >
-            Stiamo preparando la prossima EmoNight. Seguici su Instagram per essere tra i primi a saperlo.
+            Stiamo preparando la prossima EmoNight. Seguici su Instagram per essere tra i primi a
+            saperlo.
           </p>
         }
 
