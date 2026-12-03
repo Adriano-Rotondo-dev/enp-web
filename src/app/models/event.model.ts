@@ -16,6 +16,7 @@ export interface NextEvent {
   description: string;
   price?: number;         // prezzo del ticket in euro (0 = box Ticket nascosto)
   flyerUrl?: string | null; // flyer caricato dalla dashboard
+  eventTypeId?: number | null; // tipologia (uso interno della dashboard, non mostrata sul sito)
   lineup: Lineup[];
 }
 

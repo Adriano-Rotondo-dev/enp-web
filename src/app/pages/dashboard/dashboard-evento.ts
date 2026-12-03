@@ -22,6 +22,8 @@ export class DashboardEventoComponent implements OnInit, OnDestroy {
   private toast = inject(ToastService);
 
   isSaving = signal(false);
+  // tipologie di Archive Manager (caricate dalla cornice della dashboard)
+  eventTypes = this.eventService.eventTypes;
   editableEvent = signal<NextEvent>({
     id: '', title: '', date: '', time: '', location: '', address: '', description: '', price: 0, flyerUrl: null, lineup: []
   });
@@ -38,6 +40,7 @@ export class DashboardEventoComponent implements OnInit, OnDestroy {
         const copy = structuredClone(event);
         // almeno 4 righe da compilare: con la lineup vuota non ci sarebbero campi.
         // Le righe del tutto vuote il backend non le salva
+        copy.eventTypeId ??= null; // "Nessuna" selezionata se il backend non la manda
         while (copy.lineup.length < LINEUP_ROWS) copy.lineup.push({ time: '', act: '', note: '' });
         this.editableEvent.set(copy);
       },

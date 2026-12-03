@@ -106,4 +106,26 @@ describe('Dashboard - prossimo evento', () => {
     http.expectOne(r => r.url.endsWith('/update-event.php')).flush({ success: true });
     http.expectNone(r => r.url.endsWith('/event-flyer.php'));
   });
+
+  it('la tipologia (uso interno) si sceglie tra quelle di Archive Manager e si salva con l\'evento', async () => {
+    TestBed.inject(EventService).eventTypes.set([
+      { id: 1, prefix: 'EMONIGHT', label: 'Emo Night' },
+      { id: 2, prefix: 'EMOXMAS', label: 'Emo Xmas Night' }
+    ]);
+    http.expectOne(r => r.url.endsWith('/get-event.php')).flush(EVENT);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    const select = fixture.nativeElement.querySelector('#event-type') as HTMLSelectElement;
+    expect(component.editableEvent().eventTypeId).toBeNull(); // il backend non la mandava: "Nessuna"
+    expect([...select.options].map(o => o.textContent!.trim())).toEqual(['— Nessuna —', 'Emo Night (EMONIGHT)', 'Emo Xmas Night (EMOXMAS)']);
+
+    select.value = select.options[2].value;
+    select.dispatchEvent(new Event('change'));
+    component.saveCurrentEvent();
+    const req = http.expectOne(r => r.url.endsWith('/update-event.php'));
+    expect(req.request.body.eventTypeId).toBe(2);
+    req.flush({ success: true });
+    // non compare nell'anteprima del sito
+    expect((fixture.nativeElement.querySelector('aside') as HTMLElement).textContent).not.toContain('Emo Xmas');
+  });
 });
