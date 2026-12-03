@@ -1,0 +1,123 @@
+<div class="@container font-sans">
+  <div class="border-l-8 border-white pl-6 mb-16">
+    <h1
+      class="text-[clamp(2.25rem,14cqi,3.75rem)] @3xl:text-8xl font-black text-white mb-2 uppercase tracking-tighter italic leading-none break-words"
+    >
+      {{ event().title }}
+    </h1>
+
+    <p class="text-gray-400 font-bold uppercase tracking-[0.2em] text-xs mb-8">
+      {{ event().description }}
+    </p>
+
+    <div class="flex flex-wrap gap-4 mt-6">
+      <div
+        class="bg-white text-black px-6 py-3 shadow-[6px_6px_0px_0px_#A83DB8] border-2 border-white transform -rotate-1"
+      >
+        <span class="text-[10px] font-black uppercase block leading-none opacity-50">Data_</span>
+        <span class="text-2xl font-black uppercase tracking-tighter">{{ event().date | date: 'dd.MM.yy' }}</span>
+      </div>
+
+      <!-- orario facoltativo: senza orario il box Doors non compare -->
+      @if (event().time.trim()) {
+        <div
+          class="border-2 border-purple-600 bg-black text-white px-6 py-3 shadow-[6px_6px_0px_0px_rgba(255,255,255,0.1)] transform rotate-1"
+        >
+          <span class="text-[10px] font-black text-purple-600 uppercase block leading-none">Doors_</span>
+          <span class="text-2xl font-black uppercase tracking-tighter italic">{{ event().time }}</span>
+        </div>
+      }
+
+      <!-- prezzo 0 o vuoto: il box Ticket non compare -->
+      @if (event().price) {
+        <div
+          class="bg-purple-600 text-white px-6 py-3 shadow-[6px_6px_0px_0px_rgba(255,255,255,0.2)] border-2 border-purple-600 transform -rotate-1"
+        >
+          <span class="text-[10px] font-black text-purple-200 uppercase block leading-none">Ticket_</span>
+          <span class="text-2xl font-black uppercase tracking-tighter">{{ event().price | number: '1.0-2' }}€</span>
+        </div>
+      }
+    </div>
+  </div>
+
+  <div class="grid grid-cols-1 @3xl:grid-cols-2 gap-10 items-start">
+    <!-- A SINISTRA: line up e location, stessa larghezza -->
+    <div class="flex flex-col gap-10">
+      <div class="bg-white p-8 shadow-[12px_12px_0px_0px_#A83DB8] border-2 border-white">
+        <h3
+          class="text-black font-black uppercase text-2xl mb-8 italic border-b-4 border-purple-600 inline-block"
+        >
+          Line Up
+        </h3>
+        @if (lineup().length) {
+          <ul class="space-y-6">
+            @for (item of lineup(); track $index) {
+              <li class="flex flex-col border-b border-black/10 pb-3">
+                @if (item.time.trim()) {
+                  <span class="text-purple-600 font-black text-xs tracking-widest">{{ item.time }}</span>
+                }
+                @if (item.act.trim()) {
+                  <span class="text-black font-black uppercase text-lg leading-tight">{{ item.act }}</span>
+                }
+                @if (item.note?.trim()) {
+                  <span class="text-black/60 font-bold text-sm leading-snug mt-1">{{ item.note }}</span>
+                }
+              </li>
+            }
+          </ul>
+        } @else {
+          <!-- nessuna riga compilata: line up "in arrivo" con righe fantasma -->
+          <div class="bg-black text-white p-5 flex items-center gap-4 shadow-[6px_6px_0px_0px_#A83DB8]">
+            <div aria-hidden="true" class="shrink-0 -m-4"><app-loader size="sm" /></div>
+            <div>
+              <span class="text-purple-400 font-black text-xs tracking-widest">// TBA_</span>
+              <p class="font-black uppercase italic text-2xl leading-none tracking-tighter mt-1">Line up in arrivo</p>
+              <p class="text-gray-400 font-bold uppercase text-[10px] tracking-widest mt-2">
+                Orari e artisti a breve sui nostri social
+              </p>
+            </div>
+          </div>
+          <ul class="mt-8 space-y-5" aria-hidden="true">
+            @for (width of ['w-3/5', 'w-2/5', 'w-1/2']; track width) {
+              <li class="flex items-center gap-4 border-b border-dashed border-black/15 pb-3">
+                <span class="text-purple-600/40 font-black text-xs tracking-widest">--:--</span>
+                <span class="h-3 bg-black/10 animate-pulse" [class]="width"></span>
+              </li>
+            }
+          </ul>
+        }
+      </div>
+
+      <!-- LOCATION: tutto il box apre il link della location (Instagram o Maps) -->
+      <a
+        [href]="locationUrl()"
+        target="_blank"
+        rel="noopener noreferrer"
+        class="group block bg-purple-600 p-8 shadow-[12px_12px_0px_0px_rgba(255,255,255,0.1)] transition-all hover:-translate-y-1"
+      >
+        <h3 class="text-white font-black text-3xl @3xl:text-4xl tracking-tighter uppercase italic leading-none break-words">
+          {{ event().location.trim() || 'Location' }}
+        </h3>
+        <span
+          class="block w-full mt-6 bg-white text-black text-center font-black py-4 uppercase tracking-tighter text-xl group-hover:bg-black group-hover:text-white transition-all"
+        >
+          Location
+        </span>
+      </a>
+    </div>
+
+    <!-- A DESTRA: flyer della serata, stesso stile dei poster di Past Nights -->
+    <div
+      class="w-full aspect-3/4 bg-gray-900 border-2 border-white/10 relative overflow-hidden rotate-1 shadow-[20px_20px_0px_0px_rgba(147,51,234,0.1)] grid place-items-center"
+    >
+      @if (flyer(); as src) {
+        <img [src]="src" [alt]="'Flyer ' + event().title" class="absolute inset-0 w-full h-full object-cover" />
+      } @else {
+        <div class="text-center px-6">
+          <img src="/emo-boy-loader.webp" alt="" class="w-24 mx-auto opacity-30" />
+          <p class="mt-4 text-gray-500 font-black uppercase tracking-[0.3em] text-[10px]">// Flyer_in_arrivo</p>
+        </div>
+      }
+    </div>
+  </div>
+</div>

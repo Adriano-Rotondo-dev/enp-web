@@ -1,4 +1,4 @@
-<div class="max-w-4xl animate-in fade-in slide-in-from-bottom-4 duration-500">
+<div class="max-w-7xl animate-in fade-in slide-in-from-bottom-4 duration-500">
   <header class="mb-12 border-b-4 border-white pb-4 pt-6">
     <h1
       class="text-3xl md:text-5xl font-black uppercase italic tracking-tighter leading-none"
@@ -10,7 +10,9 @@
     </p>
   </header>
 
-  <div class="relative grid grid-cols-1 lg:grid-cols-2 gap-12">
+  <!-- editor a sinistra, anteprima dal vivo a destra (sotto, su schermi più stretti) -->
+  <div class="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_400px] gap-12 items-start">
+  <div class="relative grid grid-cols-1 2xl:grid-cols-2 gap-12 min-w-0">
     @if (isSaving()) {
       <app-loader overlay size="sm" label="Salvataggio" />
     }
@@ -22,21 +24,15 @@
       </h3>
 
       <div class="flex flex-col gap-2">
-        <label class="enp-label"
-          >Titolo Evento</label
-        >
-        <input
-          [(ngModel)]="editableEvent().title"
-          class="enp-input"
-        />
+        <label for="event-title" class="enp-label">Titolo Evento</label>
+        <input id="event-title" [(ngModel)]="editableEvent().title" class="enp-input" />
       </div>
 
-      <div class="grid grid-cols-2 gap-4">
+      <div class="grid grid-cols-2 gap-4 items-end">
         <div class="flex flex-col gap-2">
-          <label class="enp-label"
-            >Data</label
-          >
+          <label for="event-date" class="enp-label">Data</label>
           <input
+            id="event-date"
             type="date"
             [ngModel]="editableEvent().date.slice(0, 10)"
             (ngModelChange)="editableEvent().date = $event"
@@ -44,10 +40,9 @@
           />
         </div>
         <div class="flex flex-col gap-2">
-          <label class="enp-label"
-            >Orario Inizio</label
-          >
+          <label for="event-time" class="enp-label">Orario Inizio (facoltativo)</label>
           <input
+            id="event-time"
             type="time"
             [(ngModel)]="editableEvent().time"
             class="enp-input invert brightness-200"
@@ -56,23 +51,23 @@
       </div>
 
       <div class="flex flex-col gap-2">
-        <label class="enp-label"
-          >Location Name</label
-        >
+        <label for="event-price" class="enp-label">Ticket (€)</label>
         <input
-          [(ngModel)]="editableEvent().location"
+          id="event-price"
+          type="number"
+          min="0"
+          step="0.5"
+          [(ngModel)]="editableEvent().price"
+          placeholder="7"
           class="enp-input"
         />
+        <p class="text-[9px] uppercase text-gray-500">Vuoto o 0: il box Ticket non compare sul sito.</p>
       </div>
 
       <div class="flex flex-col gap-2">
-        <label class="enp-label"
-          >Indirizzo</label
-        >
-        <input
-          [(ngModel)]="editableEvent().address"
-          class="enp-input"
-        />
+        <label for="event-location" class="enp-label">Location Name (facoltativo)</label>
+        <input id="event-location" [(ngModel)]="editableEvent().location" class="enp-input" />
+        <p class="text-[9px] uppercase text-gray-500">Se vuoto, il box sul sito dice solo "Location".</p>
       </div>
 
       <div class="flex flex-col gap-2">
@@ -88,6 +83,35 @@
         <p class="text-[9px] uppercase text-gray-500">
           Facoltativo. Il box Location del sito apre questo link; se vuoto, apre la ricerca su Google Maps.
         </p>
+      </div>
+
+      <!-- FLYER: si carica insieme al salvataggio -->
+      <div class="flex flex-col gap-2">
+        <span class="enp-label">Flyer_</span>
+        <input type="file" #flyerInput (change)="onFlyerSelected($event)" accept="image/*" class="hidden" />
+        <div class="flex gap-4 items-start">
+          <button
+            type="button"
+            (click)="flyerInput.click()"
+            class="relative w-32 aspect-3/4 shrink-0 bg-black border border-dashed border-white/30 overflow-hidden text-[10px] text-gray-500 hover:border-purple-600 hover:text-white transition-all grid place-items-center"
+            aria-label="Scegli il flyer dell'evento"
+          >
+            @if (flyerPreview() ?? editableEvent().flyerUrl; as src) {
+              <img [src]="src" alt="" class="absolute inset-0 w-full h-full object-cover" />
+            } @else {
+              <span class="flex flex-col items-center gap-2 px-2 text-center"><span class="text-xl">📁</span>SELECT_FLYER</span>
+            }
+          </button>
+          <div class="flex flex-col gap-3 text-[10px] font-black uppercase">
+            <button type="button" (click)="flyerInput.click()" class="text-left text-white hover:text-purple-500">
+              [ {{ flyerPreview() || editableEvent().flyerUrl ? 'Cambia flyer' : 'Carica flyer' }} ]
+            </button>
+            @if (flyerPreview() || editableEvent().flyerUrl) {
+              <button type="button" (click)="clearFlyer()" class="text-left text-red-500 hover:text-white">[ Togli flyer ]</button>
+            }
+            <p class="text-[9px] text-gray-500 font-normal normal-case">jpg, png o webp, max 5 MB. Viene caricato con UPDATE_STAGE_INFO.</p>
+          </div>
+        </div>
       </div>
     </div>
 
@@ -132,14 +156,8 @@
       </div>
 
       <div class="flex flex-col gap-2 pt-4">
-        <label class="enp-label"
-          >Descrizione_Evento</label
-        >
-        <textarea
-          [(ngModel)]="editableEvent().description"
-          rows="3"
-          class="enp-input"
-        ></textarea>
+        <label for="event-desc" class="enp-label">Descrizione_Evento</label>
+        <textarea id="event-desc" [(ngModel)]="editableEvent().description" rows="3" class="enp-input"></textarea>
       </div>
 
       <button
@@ -150,5 +168,17 @@
         {{ isSaving() ? 'UPDATING...' : 'UPDATE_STAGE_INFO' }}
       </button>
     </div>
+  </div>
+
+  <!-- ANTEPRIMA DAL VIVO: la vera vista di Next Night con i dati del modulo (non ancora salvati) -->
+  <aside class="xl:sticky xl:top-6 min-w-0" aria-label="Anteprima della pagina Next Night">
+    <p class="enp-label-accent mb-3">// Live_Preview — Next Night</p>
+    <div class="border border-purple-600/40 bg-black p-5 xl:max-h-[calc(100vh-7rem)] overflow-y-auto">
+      <app-event-view class="block pointer-events-none" [event]="editableEvent()" [flyerPreview]="flyerPreview()" />
+    </div>
+    <p class="text-[9px] uppercase text-gray-500 mt-3">
+      Si aggiorna mentre scrivi. Sul sito cambia solo dopo UPDATE_STAGE_INFO.
+    </p>
+  </aside>
   </div>
 </div>

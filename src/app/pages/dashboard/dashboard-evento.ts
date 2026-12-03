@@ -1,27 +1,35 @@
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, OnDestroy, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { of } from 'rxjs';
+import { switchMap } from 'rxjs/operators';
 import { EventService } from '../../services/event.service';
 import { ToastService } from '../../services/toast.service';
 import { NextEvent } from '../../models/event.model';
 import { LoaderComponent } from '../../components/loader/loader';
+import { EventViewComponent } from '../../components/event-view/event-view';
 
 const LINEUP_ROWS = 4;
 
-// Scheda 01 della dashboard: modifica del prossimo evento
+// Scheda 01 della dashboard: modifica del prossimo evento, con anteprima dal vivo della pagina Next Night
 @Component({
   selector: 'app-dashboard-evento',
   standalone: true,
-  imports: [FormsModule, LoaderComponent],
+  imports: [FormsModule, LoaderComponent, EventViewComponent],
   templateUrl: './dashboard-evento.html'
 })
-export class DashboardEventoComponent implements OnInit {
+export class DashboardEventoComponent implements OnInit, OnDestroy {
   private eventService = inject(EventService);
   private toast = inject(ToastService);
 
   isSaving = signal(false);
   editableEvent = signal<NextEvent>({
-    id: '', title: '', date: '', time: '', location: '', address: '', description: '', lineup: []
+    id: '', title: '', date: '', time: '', location: '', address: '', description: '', price: 0, flyerUrl: null, lineup: []
   });
+
+  // flyer scelto ma non ancora caricato (si carica con UPDATE_STAGE_INFO)
+  flyerFile: File | null = null;
+  removeFlyer = false;
+  flyerPreview = signal<string | null>(null);
 
   ngOnInit() {
     this.eventService.loadNextEvent().subscribe({
@@ -41,17 +49,60 @@ export class DashboardEventoComponent implements OnInit {
     });
   }
 
+  ngOnDestroy() {
+    this.revokePreview();
+  }
+
+  // --- FLYER ---
+
+  onFlyerSelected(event: Event) {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    input.value = ''; // permette di riscegliere lo stesso file
+    if (!file) return;
+    this.revokePreview();
+    this.flyerFile = file;
+    this.removeFlyer = false;
+    this.flyerPreview.set(URL.createObjectURL(file));
+  }
+
+  clearFlyer() {
+    this.revokePreview();
+    this.flyerFile = null;
+    this.flyerPreview.set(null);
+    // il flyer già online si toglie al salvataggio; nell'anteprima sparisce subito
+    this.removeFlyer = !!this.editableEvent().flyerUrl;
+    this.editableEvent.update(e => ({ ...e, flyerUrl: null }));
+  }
+
+  // --- SALVATAGGIO ---
+
   saveCurrentEvent() {
     this.isSaving.set(true);
-    this.eventService.updateNextEvent(structuredClone(this.editableEvent())).subscribe({
-      next: () => {
+    const flyerChange = this.flyerFile ?? (this.removeFlyer ? null : undefined);
+    this.eventService.updateNextEvent(structuredClone(this.editableEvent())).pipe(
+      // il flyer si carica (o si toglie) solo dopo che l'evento è stato salvato
+      switchMap(() => flyerChange === undefined ? of(null) : this.eventService.updateEventFlyer(flyerChange))
+    ).subscribe({
+      next: (flyer) => {
+        if (flyer) this.editableEvent.update(e => ({ ...e, flyerUrl: flyer.flyerUrl }));
+        this.revokePreview();
+        this.flyerFile = null;
+        this.removeFlyer = false;
+        this.flyerPreview.set(null);
         this.toast.success('Evento aggiornato');
         this.isSaving.set(false);
       },
-      error: () => {
-        this.toast.error('Salvataggio non riuscito');
+      error: (err) => {
+        // il backend spiega cosa manca (es. "Campo obbligatorio mancante: title")
+        this.toast.error(err?.error?.error ?? 'Salvataggio non riuscito');
         this.isSaving.set(false);
       }
     });
+  }
+
+  private revokePreview() {
+    const url = this.flyerPreview();
+    if (url?.startsWith('blob:')) URL.revokeObjectURL(url);
   }
 }

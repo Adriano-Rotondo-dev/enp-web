@@ -53,7 +53,7 @@ describe('ProssimoEvento', () => {
       { time: '', act: 'Static Youth', note: 'Pop-punk da Catania' },
       { time: '', act: '', note: '' }
     ]);
-    expect(component.lineup().length).toBe(4);
+    expect(fixture.nativeElement.querySelectorAll('li.pb-3:not(.border-dashed)').length).toBe(4);
     expect(text).toContain('Senza orario');
     expect(text).toContain('01:00');
     expect(text).toContain('Pop-punk da Catania');
@@ -62,16 +62,32 @@ describe('ProssimoEvento', () => {
     expect(fixture.nativeElement.querySelectorAll('li span.text-sm').length).toBe(1);
   });
 
-  it('box Ticket: prezzo dell\'evento, 7 € se manca', async () => {
-    expect(await showEvent([], { price: 10 })).toContain('10€');
-    expect(await showEvent([], { price: 0 })).toContain('7€');
+  it('senza orario della serata il box Doors non compare', async () => {
+    expect(await showEvent([])).toContain('Doors_');
+    expect(await showEvent([], { time: '' })).not.toContain('Doors_');
   });
 
-  it('box Location: apre il link scelto, altrimenti la ricerca su Maps', async () => {
-    await showEvent([], { mapsUrl: 'https://instagram.com/mindhouse' });
-    const link = () => [...fixture.nativeElement.querySelectorAll('a')].find((a: HTMLAnchorElement) => a.textContent?.includes('Location')) as HTMLAnchorElement;
+  it('box Ticket: prezzo dell\'evento, nascosto se è 0', async () => {
+    expect(await showEvent([], { price: 10 })).toContain('10€');
+    expect(await showEvent([], { price: 0 })).not.toContain('Ticket_');
+  });
+
+  it('box Location: nome (o solo "Location"), senza indirizzo; apre il link scelto o la ricerca su Maps', async () => {
+    const text = await showEvent([], { mapsUrl: 'https://instagram.com/mindhouse' });
+    expect(text).toContain('Mind House');
+    expect(text).not.toContain('Via San Lorenzo');
+    const link = () => fixture.nativeElement.querySelector('a[target=_blank]') as HTMLAnchorElement;
     expect(link().href).toBe('https://instagram.com/mindhouse');
     await showEvent([], { mapsUrl: '' });
-    expect(link().href).toContain('google.com/maps/search/?api=1&query=Mind%20House%20Via%20San%20Lorenzo');
+    expect(link().href).toContain('google.com/maps/search/?api=1&query=Mind%20House%20Palermo');
+    await showEvent([], { location: '' });
+    expect(link().querySelector('h3')?.textContent?.trim()).toBe('Location');
+  });
+
+  it('mostra il flyer caricato al posto del segnaposto', async () => {
+    expect(await showEvent([])).toContain('Flyer_in_arrivo');
+    const text = await showEvent([], { flyerUrl: 'https://x/flyer.webp' });
+    expect(text).not.toContain('Flyer_in_arrivo');
+    expect((fixture.nativeElement.querySelector('img[src="https://x/flyer.webp"]'))).not.toBeNull();
   });
 });

@@ -70,6 +70,19 @@ export class EventService {
     );
   }
 
+  // flyer del prossimo evento: carica (o sostituisce) con un file, oppure lo toglie con null
+  updateEventFlyer(file: File | null): Observable<{ flyerUrl: string | null }> {
+    const url = `${this.apiUrl}/event-flyer.php`;
+    const form = new FormData();
+    if (file) form.append('file', file);
+    const request = file
+      ? this.http.post<{ flyerUrl: string | null }>(url, form)
+      : this.http.delete<{ flyerUrl: string | null }>(url);
+    return request.pipe(
+      tap(({ flyerUrl }) => this.nextEvent.update(e => ({ ...e, flyerUrl })))
+    );
+  }
+
   // ─── TIPOLOGIE EVENTO ───
 
   loadEventTypes(): Observable<EventType[]> {

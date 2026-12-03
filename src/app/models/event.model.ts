@@ -14,7 +14,8 @@ export interface NextEvent {
   address: string;
   mapsUrl?: string | null; // link della location (Instagram o Maps); se vuoto si apre la ricerca su Google Maps
   description: string;
-  price?: number;         // prezzo del ticket in euro
+  price?: number;         // prezzo del ticket in euro (0 = box Ticket nascosto)
+  flyerUrl?: string | null; // flyer caricato dalla dashboard
   lineup: Lineup[];
 }
 

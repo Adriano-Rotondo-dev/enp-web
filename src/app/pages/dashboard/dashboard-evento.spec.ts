@@ -52,4 +52,58 @@ describe('Dashboard - prossimo evento', () => {
     component.editableEvent().title = 'Bozza';
     expect(TestBed.inject(EventService).nextEvent().title).toBe('X');
   });
+
+  it('l\'anteprima dal vivo segue il modulo mentre si scrive', async () => {
+    http.expectOne(r => r.url.endsWith('/get-event.php')).flush(EVENT);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    const preview = () => (fixture.nativeElement.querySelector('aside app-event-view') as HTMLElement).textContent!;
+    const type = async (id: string, value: string) => {
+      const input = fixture.nativeElement.querySelector(`#${id}`) as HTMLInputElement;
+      input.value = value;
+      input.dispatchEvent(new Event('input'));
+      fixture.detectChanges();
+      await fixture.whenStable();
+    };
+    await type('event-title', 'Xmas Night');
+    await type('event-price', '8');
+    await type('event-location', '');
+    expect(preview()).toContain('Xmas Night');
+    expect(preview()).toContain('8€');
+    expect(preview()).toContain('Location');
+    expect(TestBed.inject(EventService).nextEvent().title).toBe('X'); // il sito non cambia finché non si salva
+  });
+
+  it('il flyer scelto si carica dopo il salvataggio dell\'evento', () => {
+    http.expectOne(r => r.url.endsWith('/get-event.php')).flush(EVENT);
+    const file = new File(['x'], 'flyer.jpg', { type: 'image/jpeg' });
+    component.onFlyerSelected({ target: { files: [file], value: 'flyer.jpg' } } as unknown as Event);
+    expect(component.flyerPreview()).toMatch(/^blob:/);
+    component.saveCurrentEvent();
+    http.expectOne(r => r.url.endsWith('/update-event.php')).flush({ success: true });
+    const up = http.expectOne(r => r.url.endsWith('/event-flyer.php'));
+    expect(up.request.method).toBe('POST');
+    expect((up.request.body as FormData).get('file')).toBeTruthy();
+    up.flush({ flyerUrl: 'https://x/flyer.webp' });
+    expect(component.editableEvent().flyerUrl).toBe('https://x/flyer.webp');
+    expect(component.flyerPreview()).toBeNull();
+    expect(TestBed.inject(EventService).nextEvent().flyerUrl).toBe('https://x/flyer.webp');
+  });
+
+  it('[ Togli flyer ] lo rimuove al salvataggio', () => {
+    http.expectOne(r => r.url.endsWith('/get-event.php')).flush({ ...EVENT, flyerUrl: 'https://x/vecchio.webp' });
+    component.clearFlyer();
+    component.saveCurrentEvent();
+    http.expectOne(r => r.url.endsWith('/update-event.php')).flush({ success: true });
+    const del = http.expectOne(r => r.url.endsWith('/event-flyer.php'));
+    expect(del.request.method).toBe('DELETE');
+    del.flush({ flyerUrl: null });
+  });
+
+  it('senza modifiche al flyer non chiama event-flyer.php', () => {
+    http.expectOne(r => r.url.endsWith('/get-event.php')).flush(EVENT);
+    component.saveCurrentEvent();
+    http.expectOne(r => r.url.endsWith('/update-event.php')).flush({ success: true });
+    http.expectNone(r => r.url.endsWith('/event-flyer.php'));
+  });
 });
