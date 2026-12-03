@@ -29,8 +29,8 @@ export class DashboardEventoComponent implements OnInit {
       next: event => {
         const copy = structuredClone(event);
         // almeno 4 righe da compilare: con la lineup vuota non ci sarebbero campi.
-        // Le righe senza orario o nome il backend non le salva
-        while (copy.lineup.length < LINEUP_ROWS) copy.lineup.push({ time: '', act: '' });
+        // Le righe del tutto vuote il backend non le salva
+        while (copy.lineup.length < LINEUP_ROWS) copy.lineup.push({ time: '', act: '', note: '' });
         this.editableEvent.set(copy);
       },
       complete: () => {

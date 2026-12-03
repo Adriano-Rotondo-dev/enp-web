@@ -1,6 +1,8 @@
+// Riga della lineup: tutti i campi sono facoltativi (le righe del tutto vuote non si mostrano)
 export interface Lineup {
   time: string;
   act: string;
+  note?: string | null;   // annotazione: info sull'artista, ecc.
 }
 
 export interface NextEvent {
@@ -10,9 +12,9 @@ export interface NextEvent {
   time: string;
   location: string;
   address: string;
-  mapsUrl?: string; // deprecato - generato programmaticamente tramite query a GoogleMaps
+  mapsUrl?: string | null; // link della location (Instagram o Maps); se vuoto si apre la ricerca su Google Maps
   description: string;
-  price?: number;         //? inserimento non obbligatorio, check
+  price?: number;         // prezzo del ticket in euro
   lineup: Lineup[];
 }
 

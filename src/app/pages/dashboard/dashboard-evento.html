@@ -74,6 +74,21 @@
           class="enp-input"
         />
       </div>
+
+      <div class="flex flex-col gap-2">
+        <label for="event-location-url" class="enp-label">Link location (Instagram o Maps)</label>
+        <input
+          id="event-location-url"
+          type="url"
+          [(ngModel)]="editableEvent().mapsUrl"
+          maxlength="2048"
+          placeholder="https://instagram.com/..."
+          class="enp-input"
+        />
+        <p class="text-[9px] uppercase text-gray-500">
+          Facoltativo. Il box Location del sito apre questo link; se vuoto, apre la ricerca su Google Maps.
+        </p>
+      </div>
     </div>
 
     <div class="space-y-6">
@@ -85,19 +100,34 @@
 
       <div class="bg-white/5 border border-white/10 p-6 space-y-4">
         @for (item of editableEvent().lineup; track $index) {
-          <div class="flex gap-2 items-center">
+          <div class="flex flex-col gap-1">
+            <div class="flex gap-2 items-center">
+              <input
+                [(ngModel)]="item.time"
+                maxlength="10"
+                placeholder="--:--"
+                [attr.aria-label]="'Orario riga ' + ($index + 1)"
+                class="w-20 text-center font-bold text-purple-500 bg-transparent border-b border-white/20 py-1 outline-none"
+              />
+              <input
+                [(ngModel)]="item.act"
+                maxlength="255"
+                placeholder="Artista / momento"
+                [attr.aria-label]="'Artista riga ' + ($index + 1)"
+                class="flex-1 bg-transparent border-b border-white/20 py-1 outline-none text-xs uppercase"
+              />
+            </div>
             <input
-              [(ngModel)]="item.time"
-              class="w-20 text-center font-bold text-purple-500 bg-transparent border-b border-white/20 py-1 outline-none"
-            />
-            <input
-              [(ngModel)]="item.act"
-              class="flex-1 bg-transparent border-b border-white/20 py-1 outline-none text-xs uppercase"
+              [(ngModel)]="item.note"
+              maxlength="255"
+              placeholder="Note (facoltative): info sull'artista..."
+              [attr.aria-label]="'Note riga ' + ($index + 1)"
+              class="ml-22 bg-transparent border-b border-white/10 py-1 outline-none text-[11px] text-gray-400"
             />
           </div>
         }
         <p class="text-[9px] uppercase text-gray-500">
-          Servono orario e nome. Righe vuote = non mostrate. Tutte vuote: sul sito compare "Lineup in arrivo".
+          Orario, artista e note sono tutti facoltativi. Le righe del tutto vuote non compaiono. Tutte vuote: sul sito compare "Line up in arrivo".
         </p>
       </div>
 

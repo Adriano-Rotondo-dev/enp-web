@@ -1,12 +1,15 @@
 import { Component, computed, inject, OnInit, PLATFORM_ID } from '@angular/core';
-import { DatePipe, isPlatformBrowser } from '@angular/common';
+import { DatePipe, DecimalPipe, isPlatformBrowser } from '@angular/common';
 import { EventService } from '../../services/event.service';
 import { LoaderComponent } from '../../components/loader/loader';
+
+// shortcut: prezzo fisso finché la dashboard non permette di modificarlo; poi togliere il ripiego
+const TICKET_PLACEHOLDER = 7;
 
 @Component({
   selector: 'app-prossimo-evento',
   standalone: true,
-  imports: [DatePipe, LoaderComponent],
+  imports: [DatePipe, DecimalPipe, LoaderComponent],
   templateUrl: './prossimo-evento.html',
   styleUrl: './prossimo-evento.css',
 })
@@ -17,22 +20,18 @@ export class ProssimoEventoComponent implements OnInit {
   eventData = this.eventService.nextEvent;
   eventStatus = this.eventService.nextEventStatus;
   hasUpcomingEvent = this.eventService.hasUpcomingEvent;
-  // stessa regola del backend: una riga conta solo con orario e nome
-  lineup = computed(() => this.eventData().lineup.filter(i => i.time?.trim() && i.act?.trim()));
 
-  // ─── MAPS ───
-  openMaps() {
-    if (isPlatformBrowser(this.platformId)) {
-      const query = encodeURIComponent(
-        `${this.eventData().location} ${this.eventData().address}`
-      );
-      window.open(
-        `https://www.google.com/maps/search/?api=1&query=${query}`,
-        '_blank',
-        'noopener,noreferrer'
-      );
-    }
-  }
+  // stessa regola del backend: si mostra ogni riga con almeno un campo compilato
+  lineup = computed(() => this.eventData().lineup.filter(i => i.time?.trim() || i.act?.trim() || i.note?.trim()));
+
+  ticketPrice = computed(() => this.eventData().price || TICKET_PLACEHOLDER);
+
+  // il box Location apre il link scelto in dashboard (Instagram o Maps), altrimenti la ricerca su Google Maps
+  locationUrl = computed(() => {
+    const { mapsUrl, location, address } = this.eventData();
+    return mapsUrl?.trim()
+      || `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${location} ${address}`)}`;
+  });
 
   ngOnInit() {
     if (isPlatformBrowser(this.platformId)) {
