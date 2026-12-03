@@ -63,8 +63,8 @@ describe('ProssimoEvento', () => {
   });
 
   it('senza orario della serata il box Doors non compare', async () => {
-    expect(await showEvent([])).toContain('Doors_');
-    expect(await showEvent([], { time: '' })).not.toContain('Doors_');
+    expect(await showEvent([])).toContain('Doors');
+    expect(await showEvent([], { time: '' })).not.toContain('Doors');
   });
 
   it('box Ticket: prezzo dell\'evento, nascosto se è 0', async () => {
@@ -72,7 +72,7 @@ describe('ProssimoEvento', () => {
     expect(await showEvent([], { price: 0 })).not.toContain('Ticket_');
   });
 
-  it('box Location: nome (o solo "Location"), senza indirizzo; apre il link scelto o la ricerca su Maps', async () => {
+  it('box Location: solo il nome, senza indirizzo; apre il link scelto o la ricerca su Maps; senza nome non compare', async () => {
     const text = await showEvent([], { mapsUrl: 'https://instagram.com/mindhouse' });
     expect(text).toContain('Mind House');
     expect(text).not.toContain('Via San Lorenzo');
@@ -80,8 +80,8 @@ describe('ProssimoEvento', () => {
     expect(link().href).toBe('https://instagram.com/mindhouse');
     await showEvent([], { mapsUrl: '' });
     expect(link().href).toContain('google.com/maps/search/?api=1&query=Mind%20House%20Palermo');
-    await showEvent([], { location: '' });
-    expect(link().querySelector('h3')?.textContent?.trim()).toBe('Location');
+    await showEvent([], { location: '  ' });
+    expect(link()).toBeNull();
   });
 
   it('mostra il flyer caricato al posto del segnaposto', async () => {

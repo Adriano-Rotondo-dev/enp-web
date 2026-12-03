@@ -70,7 +70,7 @@ describe('Dashboard - prossimo evento', () => {
     await type('event-location', '');
     expect(preview()).toContain('Xmas Night');
     expect(preview()).toContain('8€');
-    expect(preview()).toContain('Location');
+    expect(fixture.nativeElement.querySelector('aside app-event-view a[target=_blank]')).toBeNull(); // senza location niente box
     expect(TestBed.inject(EventService).nextEvent().title).toBe('X'); // il sito non cambia finché non si salva
   });
 
