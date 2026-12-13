@@ -128,4 +128,21 @@ describe('Dashboard - prossimo evento', () => {
     // non compare nell'anteprima del sito
     expect((fixture.nativeElement.querySelector('aside') as HTMLElement).textContent).not.toContain('Emo Xmas');
   });
+
+  it('[ Svuota info ] chiede conferma, poi svuota modulo ed evento del sito', () => {
+    const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(false);
+    http.expectOne(r => r.url.endsWith('/get-event.php')).flush({ ...EVENT, flyerUrl: 'f.jpg', price: 7, eventTypeId: 2, lineup: [{ time: '', act: 'Band' }] });
+    component.clearEvent();
+    http.expectNone(r => r.method === 'DELETE');
+    expect(component.editableEvent().title).toBe('X');
+
+    confirmSpy.mockReturnValue(true);
+    component.clearEvent();
+    http.expectOne(r => r.method === 'DELETE' && r.url.endsWith('/update-event.php')).flush({ success: true });
+    expect(component.editableEvent()).toEqual(expect.objectContaining({ title: '', date: '', price: 0, flyerUrl: null, eventTypeId: null }));
+    expect(component.editableEvent().lineup.every(r => !r.act)).toBe(true);
+    expect(component.editableEvent().lineup.length).toBe(4);
+    expect(TestBed.inject(EventService).hasUpcomingEvent()).toBe(false);
+    confirmSpy.mockRestore();
+  });
 });

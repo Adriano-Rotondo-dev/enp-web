@@ -70,6 +70,13 @@ export class EventService {
     );
   }
 
+  // svuota tutte le info del prossimo evento: il sito torna allo "Stay Tuned"
+  clearNextEvent(): Observable<any> {
+    return this.http.delete(`${this.apiUrl}/update-event.php`).pipe(
+      tap(() => this.nextEvent.update(({ id }) => ({ ...emptyNextEvent(), id, price: 0, flyerUrl: null })))
+    );
+  }
+
   // flyer del prossimo evento: carica (o sostituisce) con un file, oppure lo toglie con null
   updateEventFlyer(file: File | null): Observable<{ flyerUrl: string | null }> {
     const url = `${this.apiUrl}/event-flyer.php`;

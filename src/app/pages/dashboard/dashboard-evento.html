@@ -8,6 +8,19 @@
     <p class="text-gray-500 text-xs mt-4 uppercase font-bold tracking-widest">
       // Pannello di controllo stage
     </p>
+    <div class="mt-6 flex flex-wrap items-center gap-x-6 gap-y-3">
+      <button
+        type="button"
+        (click)="clearEvent()"
+        [disabled]="isSaving()"
+        class="border-2 border-red-500 text-red-500 px-5 py-2 text-xs font-black uppercase tracking-widest hover:bg-red-500 hover:text-black transition-all disabled:opacity-50"
+      >
+        [ Svuota info ]
+      </button>
+      <p class="text-[9px] uppercase text-gray-500 max-w-md">
+        A serata conclusa (ore 6 del giorno dopo) l'evento passa da solo in Past Events con il volume successivo.
+      </p>
+    </div>
   </header>
 
   <!-- editor a sinistra, anteprima dal vivo a destra (sotto, su schermi più stretti) -->

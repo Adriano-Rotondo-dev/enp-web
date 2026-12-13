@@ -35,21 +35,23 @@ export class DashboardEventoComponent implements OnInit, OnDestroy {
 
   ngOnInit() {
     this.eventService.loadNextEvent().subscribe({
-      // copia: il modulo modifica l'oggetto, che non deve cambiare nel service finché non si salva
-      next: event => {
-        const copy = structuredClone(event);
-        // almeno 4 righe da compilare: con la lineup vuota non ci sarebbero campi.
-        // Le righe del tutto vuote il backend non le salva
-        copy.eventTypeId ??= null; // "Nessuna" selezionata se il backend non la manda
-        while (copy.lineup.length < LINEUP_ROWS) copy.lineup.push({ time: '', act: '', note: '' });
-        this.editableEvent.set(copy);
-      },
+      next: event => this.fillForm(event),
       complete: () => {
         if (this.eventService.nextEventStatus() !== 'ready') {
           this.toast.error('Evento attuale non caricato: ricarica la pagina prima di salvare');
         }
       }
     });
+  }
+
+  private fillForm(event: NextEvent) {
+    // copia: il modulo modifica l'oggetto, che non deve cambiare nel service finché non si salva
+    const copy = structuredClone(event);
+    copy.eventTypeId ??= null; // "Nessuna" selezionata se il backend non la manda
+    // almeno 4 righe da compilare: con la lineup vuota non ci sarebbero campi.
+    // Le righe del tutto vuote il backend non le salva
+    while (copy.lineup.length < LINEUP_ROWS) copy.lineup.push({ time: '', act: '', note: '' });
+    this.editableEvent.set(copy);
   }
 
   ngOnDestroy() {
@@ -89,10 +91,7 @@ export class DashboardEventoComponent implements OnInit, OnDestroy {
     ).subscribe({
       next: (flyer) => {
         if (flyer) this.editableEvent.update(e => ({ ...e, flyerUrl: flyer.flyerUrl }));
-        this.revokePreview();
-        this.flyerFile = null;
-        this.removeFlyer = false;
-        this.flyerPreview.set(null);
+        this.resetFlyer();
         this.toast.success('Evento aggiornato');
         this.isSaving.set(false);
       },
@@ -102,6 +101,30 @@ export class DashboardEventoComponent implements OnInit, OnDestroy {
         this.isSaving.set(false);
       }
     });
+  }
+
+  clearEvent() {
+    if (!confirm('Svuotare tutte le info del prossimo evento, flyer compreso? Sul sito comparirà subito "Stay Tuned". Non si può annullare.')) return;
+    this.isSaving.set(true);
+    this.eventService.clearNextEvent().subscribe({
+      next: () => {
+        this.resetFlyer();
+        this.fillForm(this.eventService.nextEvent());
+        this.toast.success('Info del prossimo evento svuotate');
+        this.isSaving.set(false);
+      },
+      error: (err) => {
+        this.toast.error(err?.error?.error ?? 'Operazione non riuscita');
+        this.isSaving.set(false);
+      }
+    });
+  }
+
+  private resetFlyer() {
+    this.revokePreview();
+    this.flyerFile = null;
+    this.removeFlyer = false;
+    this.flyerPreview.set(null);
   }
 
   private revokePreview() {
