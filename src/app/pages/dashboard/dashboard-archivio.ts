@@ -33,6 +33,13 @@ export class DashboardArchivioComponent {
   selectedEditArchiveFile: File | null = null;
   editingArchiveEvent = signal<ArchiveEvent | null>(null);
 
+  // il modulo di inserimento parte chiuso: di norma le serate arrivano da sole da Prossimo Evento
+  showNewForm = signal(false);
+  // volume proposto: il più alto in archivio + 1 (stessa regola del backend); null finché l'archivio non è caricato
+  nextVol = computed(() => this.eventService.archiveStatus() === 'ready'
+    ? Math.max(0, ...this.archiveEvents().map(e => this.volNumber(e.vol) ?? 0)) + 1
+    : null);
+
   // Tipologie evento
   eventTypes = this.eventService.eventTypes;
   newTypePrefix = signal('');
@@ -58,6 +65,16 @@ export class DashboardArchivioComponent {
   };
 
   // --- SERATE ---
+
+  // nei moduli si scrive solo il numero: "VOL." lo aggiunge la dashboard
+  volNumber(vol: string): number | null {
+    const digits = vol.match(/\d+/);
+    return digits ? Number(digits[0]) : null;
+  }
+
+  volLabel(num: number | null): string {
+    return num == null ? '' : `VOL. ${num}`;
+  }
 
   // anteprima del poster scelto, nel modulo nuovo o in quello di modifica
   onPosterSelected(event: Event, target: 'new' | 'edit') {
@@ -88,7 +105,9 @@ export class DashboardArchivioComponent {
 
   saveToArchive() {
     this.saving.set('new');
-    this.eventService.addToArchive(this.newArchiveEvent(), this.selectedArchiveFile).subscribe({
+    const event = this.newArchiveEvent();
+    // volume lasciato vuoto: quello successivo
+    this.eventService.addToArchive({ ...event, vol: event.vol || this.volLabel(this.nextVol()) }, this.selectedArchiveFile).subscribe({
       next: (res) => {
         this.newArchiveEvent.set(emptyArchiveEvent());
         this.selectedArchiveFile = null;

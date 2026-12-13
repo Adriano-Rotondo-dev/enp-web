@@ -4,6 +4,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 
 import { DashboardArchivioComponent } from './dashboard-archivio';
 import { EventType } from '../../models/event.model';
+import { EventService } from '../../services/event.service';
 
 const TYPES: EventType[] = [
   { id: 1, prefix: 'EMONIGHT', label: 'Emo Night', archiveCount: 1, photoCount: 3 },
@@ -96,5 +97,76 @@ describe('Dashboard - tipologie evento', () => {
     req.flush({ id: 2, prefix: 'EMOXMAS', label: 'Emo Christmas' });
     expect(component.editingTypeId()).toBeNull();
     expect(component.eventTypes()[1].label).toBe('Emo Christmas');
+  });
+});
+
+describe('Dashboard - inserimento manuale di una serata', () => {
+  let component: DashboardArchivioComponent;
+  let fixture: ComponentFixture<DashboardArchivioComponent>;
+  let http: HttpTestingController;
+  const el = () => fixture.nativeElement as HTMLElement;
+  const render = async () => { fixture.detectChanges(); await fixture.whenStable(); };
+  const serata = (id: number, vol: string) => ({ id, vol, name: 'X', date: '1 GEN', description: '', posterUrl: '' });
+  // il volume inviato al backend con il modulo com'è adesso
+  const sentVol = () => {
+    component.saveToArchive();
+    const req = http.expectOne(r => r.url.endsWith('/archive-events/add.php'));
+    req.flush({ error: 'stop' }, { status: 400, statusText: 'Bad Request' });
+    return JSON.parse(req.request.body.get('event')).vol;
+  };
+
+  beforeEach(async () => {
+    await TestBed.configureTestingModule({
+      imports: [DashboardArchivioComponent],
+      providers: [provideHttpClient(), provideHttpClientTesting()]
+    }).compileComponents();
+    fixture = TestBed.createComponent(DashboardArchivioComponent);
+    component = fixture.componentInstance;
+    http = TestBed.inject(HttpTestingController);
+    component.archiveEvents.set([serata(2, '14'), serata(1, 'VOL. 13')]);
+    TestBed.inject(EventService).archiveStatus.set('ready');
+    await render();
+  });
+
+  it('il modulo parte chiuso e si apre con "Aggiungi manualmente"', async () => {
+    expect(el().querySelector('#new-archive-form')).toBeNull();
+    const button = Array.from(el().querySelectorAll('button')).find(b => b.textContent?.includes('Aggiungi manualmente'))!;
+    button.click();
+    await render();
+    expect(el().querySelector('#new-archive-form')).not.toBeNull();
+    // ogni campo ha la sua spiegazione
+    const described = Array.from(el().querySelectorAll('#new-archive-form [aria-describedby]'));
+    expect(described.length).toBe(7);
+    expect(described.every(f => el().querySelector('#' + f.getAttribute('aria-describedby'))?.textContent?.trim())).toBe(true);
+  });
+
+  it('aggiunge "VOL." al numero scritto; vuoto = volume successivo', async () => {
+    component.showNewForm.set(true);
+    await render();
+    const input = el().querySelector('#new-archive-vol') as HTMLInputElement;
+    expect(input.placeholder).toBe('15');
+    expect(el().querySelector('#new-archive-vol-help')!.textContent).toBe('Solo il numero; vuoto = VOL. 15.');
+    expect(sentVol()).toBe('VOL. 15');
+    input.value = '20';
+    input.dispatchEvent(new Event('input'));
+    expect(sentVol()).toBe('VOL. 20');
+    input.value = '0';
+    input.dispatchEvent(new Event('input'));
+    expect(sentVol()).toBe('VOL. 0');
+  });
+
+  it('con l\'archivio non caricato non inventa il volume', () => {
+    TestBed.inject(EventService).archiveStatus.set('unavailable');
+    expect(sentVol()).toBe('');
+  });
+
+  it('in modifica mostra solo il numero e salva con "VOL."', async () => {
+    component.startEditArchiveEvent(component.archiveEvents()[0]);
+    await render();
+    const input = el().querySelector('#edit-archive-vol') as HTMLInputElement;
+    expect(input.value).toBe('14');
+    input.value = '16';
+    input.dispatchEvent(new Event('input'));
+    expect(component.editingArchiveEvent()!.vol).toBe('VOL. 16');
   });
 });
