@@ -144,8 +144,7 @@ describe('Dashboard - inserimento manuale di una serata', () => {
     component.showNewForm.set(true);
     await render();
     const input = el().querySelector('#new-archive-vol') as HTMLInputElement;
-    expect(input.placeholder).toBe('15');
-    expect(el().querySelector('#new-archive-vol-help')!.textContent).toBe('Solo il numero; vuoto = VOL. 15.');
+    expect(input.value + input.placeholder).toBe('');
     expect(sentVol()).toBe('VOL. 15');
     input.value = '20';
     input.dispatchEvent(new Event('input'));

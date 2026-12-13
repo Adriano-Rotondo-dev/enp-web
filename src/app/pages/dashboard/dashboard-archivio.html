@@ -46,12 +46,11 @@
                   step="1"
                   [ngModel]="volNumber(newArchiveEvent().vol)"
                   (ngModelChange)="newArchiveEvent().vol = volLabel($event)"
-                  [placeholder]="nextVol() ?? ''"
                   aria-describedby="new-archive-vol-help"
                   class="enp-input min-w-0 flex-1"
                 />
               </div>
-              <p id="new-archive-vol-help" class="text-[11px] leading-relaxed text-gray-400">Solo il numero@if (nextVol(); as next) {; vuoto = VOL. {{ next }}}.</p>
+              <p id="new-archive-vol-help" class="text-[11px] leading-relaxed text-gray-400">Solo il numero; se vuoto, si aggiunge da solo quello successivo.</p>
             </div>
             <div class="flex flex-col gap-2">
               <label for="new-archive-name" class="enp-label-accent"
