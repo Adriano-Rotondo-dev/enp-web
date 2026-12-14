@@ -1,5 +1,4 @@
-import { Injectable, inject, PLATFORM_ID } from '@angular/core';
-import { isPlatformBrowser } from '@angular/common';
+import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Router } from '@angular/router';
 import { Observable } from 'rxjs';
@@ -12,14 +11,13 @@ const TOKEN_KEY = 'enp_token';
 export class AuthService {
   private apiUrl = environment.apiUrl;
 
-  private platformId = inject(PLATFORM_ID);
   private http = inject(HttpClient);
   private router = inject(Router);
 
   // ─── TOKEN ───
 
   getToken(): string | null {
-    return isPlatformBrowser(this.platformId) ? sessionStorage.getItem(TOKEN_KEY) : null;
+    return sessionStorage.getItem(TOKEN_KEY);
   }
 
   // ─── AUTH STATE ───
@@ -50,7 +48,7 @@ export class AuthService {
   // ─── LOGOUT ───
 
   logout(): void {
-    if (isPlatformBrowser(this.platformId)) sessionStorage.removeItem(TOKEN_KEY);
+    sessionStorage.removeItem(TOKEN_KEY);
     this.router.navigate(['/backstage']);
   }
 }

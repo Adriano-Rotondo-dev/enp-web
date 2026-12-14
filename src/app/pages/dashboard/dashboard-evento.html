@@ -1,20 +1,15 @@
 <div class="max-w-7xl animate-in fade-in slide-in-from-bottom-4 duration-500">
-  <header class="mb-12 border-b-4 border-white pb-4 pt-6">
-    <h1
-      class="text-3xl md:text-5xl font-black uppercase italic tracking-tighter leading-none"
-    >
-      {{ !planned() ? 'Edit_Event' : planned()!.id ? 'Edit_Planned' : 'New_Planned' }}
-    </h1>
-    <p class="text-gray-500 text-xs mt-4 uppercase font-bold tracking-widest">
-      // {{ planned() ? 'Nessun campo è obbligatorio' : 'Pannello di controllo stage' }}
-    </p>
+  <app-dashboard-header
+    [heading]="!planned() ? 'Edit_Event' : planned()!.id ? 'Edit_Planned' : 'New_Planned'"
+    [subtitle]="planned() ? 'Nessun campo è obbligatorio' : 'Pannello di controllo stage'"
+  >
     <div class="mt-6 flex flex-wrap items-center gap-x-6 gap-y-3">
       @if (planned()) {
         <button
           type="button"
           (click)="closed.emit()"
           [disabled]="isSaving()"
-          class="border-2 border-white/40 text-white px-5 py-2 text-xs font-black uppercase tracking-widest hover:bg-white hover:text-black transition-all disabled:opacity-50"
+          class="enp-btn border-white/40 text-white hover:bg-white hover:text-black"
         >
           [ Torna all'elenco ]
         </button>
@@ -22,7 +17,7 @@
         <button
           type="button"
           (click)="openPlanner.emit()"
-          class="border-2 border-purple-600 bg-purple-600 text-white px-5 py-2 text-xs font-black uppercase tracking-widest hover:bg-white hover:text-black transition-all"
+          class="enp-btn border-purple-600 bg-purple-600 text-white hover:bg-white hover:text-black"
         >
           [ Programmazione eventi ]
         </button>
@@ -30,7 +25,7 @@
           type="button"
           (click)="clearEvent()"
           [disabled]="isSaving()"
-          class="border-2 border-red-500 text-red-500 px-5 py-2 text-xs font-black uppercase tracking-widest hover:bg-red-500 hover:text-black transition-all disabled:opacity-50"
+          class="enp-btn border-red-500 text-red-500 hover:bg-red-500 hover:text-black"
         >
           [ Svuota info ]
         </button>
@@ -39,7 +34,7 @@
         </p>
       }
     </div>
-  </header>
+  </app-dashboard-header>
 
   <!-- editor a sinistra, anteprima dal vivo a destra (sotto, su schermi più stretti) -->
   <div class="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_400px] gap-12 items-start">

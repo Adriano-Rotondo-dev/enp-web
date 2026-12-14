@@ -4,14 +4,12 @@ import { Observable, of, from, defer, EMPTY } from 'rxjs';
 import { tap, catchError, concatMap, finalize, map, toArray, switchMap, defaultIfEmpty } from 'rxjs/operators';
 import { environment } from '../../environments/environment';
 import {
-  NextEvent, ArchiveEvent, EnpPhoto, EventType, PhotoUploadMeta, UploadedPhoto, UploadProgress, UploadSummary
+  NextEvent, ArchiveEvent, EnpPhoto, EventType, PhotoUploadMeta, UploadedPhoto, UploadProgress, UploadSummary,
+  emptyNextEvent
 } from '../models/event.model';
+import { makeThumbnail } from '../utils/thumbnail';
 
 export type LoadStatus = 'loading' | 'ready' | 'unavailable';
-
-const emptyNextEvent = (): NextEvent => ({
-  id: '', title: '', date: '', time: '', location: '', address: '', description: '', lineup: []
-});
 
 @Injectable({ providedIn: 'root' })
 export class EventService {
@@ -74,7 +72,7 @@ export class EventService {
   // svuota tutte le info del prossimo evento: il sito torna allo "Stay Tuned"
   clearNextEvent(): Observable<any> {
     return this.http.delete(`${this.apiUrl}/update-event.php`).pipe(
-      tap(() => this.nextEvent.update(({ id }) => ({ ...emptyNextEvent(), id, price: 0, flyerUrl: null })))
+      tap(() => this.nextEvent.update(({ id }) => ({ ...emptyNextEvent(), id })))
     );
   }
 
@@ -251,8 +249,12 @@ export class EventService {
     if (meta.archiveEventId != null) photo['archiveEventId'] = meta.archiveEventId;
     if (Object.keys(photo).length) formData.append('photo', JSON.stringify(photo));
     formData.append('file', file);
+    const thumbnail = 'createImageBitmap' in window ? from(makeThumbnail(file)) : of(null);
     // la lista non si aggiorna foto per foto: a fine lotto la dashboard la ricarica una volta sola
-    return this.http.post<UploadedPhoto>(`${this.apiUrl}/photos/upload.php`, formData);
+    return thumbnail.pipe(switchMap(thumb => {
+      if (thumb) formData.append('thumb', thumb, 'thumb.jpg');
+      return this.http.post<UploadedPhoto>(`${this.apiUrl}/photos/upload.php`, formData);
+    }));
   }
 
   /**

@@ -71,37 +71,15 @@
       >
         <h3 class="text-2xl font-black uppercase italic mb-6 leading-none">Domande Frequenti</h3>
         <div class="space-y-4">
-          <details class="group cursor-pointer">
-            <summary
-              class="font-black uppercase tracking-tighter flex justify-between items-center list-none"
-            >
-              <span>A che ora si inizia?</span>
-              <span class="group-open:rotate-45 transition-transform">+</span>
-            </summary>
-            <p class="text-sm font-bold mt-2 lowercase italic">
-              Solitamente alle 21:30. Controlla le info del prossimo evento!
-            </p>
-          </details>
-          <details class="group cursor-pointer border-t border-black/10 pt-4">
-            <summary
-              class="font-black uppercase tracking-tighter flex justify-between items-center list-none"
-            >
-              <span>Guardaroba presente?</span>
-              <span class="group-open:rotate-45 transition-transform">+</span>
-            </summary>
-            <p class="text-sm font-bold mt-2 lowercase italic">Nessun guardaroba.</p>
-          </details>
-          <details class="group cursor-pointer border-t border-black/10 pt-4">
-            <summary
-              class="font-black uppercase tracking-tighter flex justify-between items-center list-none"
-            >
-              <span>Biglietti in cassa?</span>
-              <span class="group-open:rotate-45 transition-transform">+</span>
-            </summary>
-            <p class="text-sm font-bold mt-2 lowercase italic">
-              Sempre disponibile. Ricordate il timbro!
-            </p>
-          </details>
+          @for (faq of faqs; track faq.question) {
+            <details class="group cursor-pointer" [class]="$first ? '' : 'border-t border-black/10 pt-4'">
+              <summary class="font-black uppercase tracking-tighter flex justify-between items-center list-none">
+                <span>{{ faq.question }}</span>
+                <span class="group-open:rotate-45 transition-transform">+</span>
+              </summary>
+              <p class="text-sm font-bold mt-2 lowercase italic">{{ faq.answer }}</p>
+            </details>
+          }
         </div>
       </div>
 

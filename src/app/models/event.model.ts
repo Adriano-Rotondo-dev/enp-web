@@ -20,6 +20,11 @@ export interface NextEvent {
   lineup: Lineup[];
 }
 
+export const emptyNextEvent = (): NextEvent => ({
+  id: '', title: '', date: '', time: '', location: '', address: '', description: '', price: 0, flyerUrl: null,
+  eventTypeId: null, lineup: []
+});
+
 // Tipologia di serata: il prefisso coincide con quello del nome file delle foto
 export interface EventType {
   id: number;
@@ -47,6 +52,7 @@ export interface ArchiveEvent {
 export interface EnpPhoto {
   id: number;
   url: string;
+  thumbUrl?: string;       // versione piccola per le griglie (la foto intera se non c'è)
   title?: string | null;   // facoltativo
   tag?: string | null;     // facoltativo
   eventDate?: string; //? legacy, testo libero

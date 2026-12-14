@@ -8,6 +8,7 @@ import {
   photoDisplayTitle
 } from '../../utils/photo-filename';
 import { LoaderComponent } from '../../components/loader/loader';
+import { DashboardHeaderComponent } from './dashboard-header';
 
 // riga dell'anteprima prima dell'invio
 export interface UploadPreviewRow {
@@ -31,8 +32,7 @@ function fileKey(file: File): string {
 // Scheda 03 della dashboard: caricamento e gestione delle foto
 @Component({
   selector: 'app-dashboard-foto',
-  standalone: true,
-  imports: [FormsModule, LoaderComponent],
+  imports: [FormsModule, LoaderComponent, DashboardHeaderComponent],
   templateUrl: './dashboard-foto.html'
 })
 export class DashboardFotoComponent {
@@ -283,7 +283,7 @@ export class DashboardFotoComponent {
       },
       error: (err) => {
         this.isSaving.set(false);
-        this.toast.error(err?.error?.error ?? 'Salvataggio non riuscito');
+        this.toast.apiError(err, 'Salvataggio non riuscito');
       }
     });
   }
@@ -292,7 +292,7 @@ export class DashboardFotoComponent {
     if (!confirm('Eliminare definitivamente questa foto?')) return;
     this.eventService.deletePhoto(id).subscribe({
       next: () => this.eventService.loadEventTypes().subscribe(),
-      error: (err) => this.toast.error(err?.error?.error ?? 'Eliminazione non riuscita')
+      error: (err) => this.toast.apiError(err, 'Eliminazione non riuscita')
     });
   }
 }

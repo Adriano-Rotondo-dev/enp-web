@@ -14,6 +14,10 @@ const PHOTOS: EnpPhoto[] = [
   { id: 3, url: 'c', title: null, tag: null, eventTypeId: null, eventTypePrefix: null, eventTypeLabel: null, eventDay: null, archiveEventId: null }
 ];
 
+// jsdom non ha i dialog modali
+HTMLDialogElement.prototype.showModal ??= function () { this.open = true; };
+HTMLDialogElement.prototype.close ??= function () { this.open = false; this.dispatchEvent(new Event('close')); };
+
 describe('ArchivioFotoComponent', () => {
   let component: ArchivioFotoComponent;
   let fixture: ComponentFixture<ArchivioFotoComponent>;
@@ -67,6 +71,30 @@ describe('ArchivioFotoComponent', () => {
     component.setTypeFilter('EMOXMAS');
     component.nextPhoto();
     expect(component.selectedPhoto()?.id).toBe(2);
+  });
+
+  it('la griglia usa la miniatura, si apre con un pulsante e si scorre con le frecce', async () => {
+    TestBed.inject(EventService).photosStatus.set('ready');
+    component.allPhotos.set([{ ...PHOTOS[0], thumbUrl: 'piccola' }, PHOTOS[1]]);
+    await fixture.whenStable();
+    const el: HTMLElement = fixture.nativeElement;
+    expect([...el.querySelectorAll('img:not(app-loader img)')].map(i => i.getAttribute('src'))).toEqual(['piccola', 'b']);
+
+    const arrow = (key: string) => document.dispatchEvent(new KeyboardEvent('keydown', { key }));
+    arrow('ArrowRight');
+    expect(component.selectedPhoto()).toBeNull();
+    el.querySelector<HTMLButtonElement>('button[aria-label^="Apri la foto"]')!.click();
+    await fixture.whenStable();
+    const dialog = el.querySelector('dialog')!;
+    expect(dialog.open).toBe(true);
+    expect(dialog.querySelector('img')!.getAttribute('src')).toBe('a');
+    arrow('ArrowRight');
+    expect(component.selectedPhoto()?.id).toBe(2);
+    arrow('ArrowLeft');
+    expect(component.selectedPhoto()?.id).toBe(1);
+    dialog.close();
+    await fixture.whenStable();
+    expect(el.querySelector('dialog')).toBeNull();
   });
 
   it('senza elenco tipologie usa quelle presenti nelle foto e filtra per tipologia', () => {

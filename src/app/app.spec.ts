@@ -1,12 +1,14 @@
 import { TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { provideHttpClient } from '@angular/common/http';
+import { Router, provideRouter } from '@angular/router';
 import { App } from './app';
+import { routes } from './app.routes';
 
 describe('App', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [App],
-      providers: [provideRouter([])],
+      providers: [provideRouter(routes), provideHttpClient()],
     }).compileComponents();
   });
 
@@ -14,5 +16,19 @@ describe('App', () => {
     const fixture = TestBed.createComponent(App);
     const app = fixture.componentInstance;
     expect(app).toBeTruthy();
+  });
+
+  it('noindex solo sulle rotte riservate, e sparisce cambiando pagina', async () => {
+    vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
+    TestBed.createComponent(App);
+    const router = TestBed.inject(Router);
+    const robots = () => document.querySelector("meta[name='robots']");
+    for (const path of ['/backstage', '/legal', '/pagina-inesistente']) {
+      await router.navigateByUrl(path);
+      expect(robots()?.getAttribute('content')).toContain('noindex');
+    }
+    await router.navigateByUrl('/chi-siamo');
+    expect(robots()).toBeNull();
+    expect(document.title).toBe('Chi siamo | Emo Night Palermo');
   });
 });

@@ -3,9 +3,6 @@ import { appConfig } from './app/app.config';
 import { App } from './app/app';
 
 bootstrapApplication(App, appConfig)
-  .then(() => {
-    if (typeof window !== 'undefined') {
-      import('@vercel/analytics').then(({ inject }) => inject());
-    }
-  })
+  .then(() => import('@vercel/analytics'))
+  .then(({ inject }) => inject())
   .catch((err) => console.error(err));

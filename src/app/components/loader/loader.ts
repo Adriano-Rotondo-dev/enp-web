@@ -5,7 +5,6 @@ import { booleanAttribute, Component, input } from '@angular/core';
 // overlay: copre con un velo scuro il riquadro che lo contiene (che deve avere position: relative).
 @Component({
   selector: 'app-loader',
-  standalone: true,
   host: { '[class.overlay]': 'overlay()' },
   template: `
     <div class="loader" [class.sm]="size() === 'sm'" role="status" [attr.aria-label]="label() || 'Caricamento in corso'">

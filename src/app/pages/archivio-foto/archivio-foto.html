@@ -39,9 +39,10 @@
 
         <!-- Select Night (VOL) -->
         <div class="flex flex-col gap-1 flex-1 min-w-45">
-          <label class="text-[10px] uppercase tracking-widest text-gray-600 font-black">Night</label>
+          <label for="filter-night" class="text-[10px] uppercase tracking-widest text-gray-600 font-black">Night</label>
           <div class="relative">
             <select
+              id="filter-night"
               [value]="activeEventId() ?? ''"
               (change)="setEventFilter($any($event.target).value ? +$any($event.target).value : null)"
               class="w-full appearance-none bg-black border border-white/20 text-white font-black uppercase text-xs tracking-widest px-4 py-3 pr-10 outline-none focus:border-purple-600 transition-colors cursor-pointer"
@@ -130,12 +131,9 @@
     <!-- GRIGLIA FOTO -->
     <div class="max-w-7xl mx-auto grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8">
       @for (photo of visiblePhotos(); track photo.id) {
-        <div
-          (click)="openPhoto(photo)"
-          class="group relative overflow-hidden bg-gray-900 border border-white/10 aspect-4/5 cursor-crosshair"
-        >
+        <div class="group relative overflow-hidden bg-gray-900 border border-white/10 aspect-4/5">
           <img
-            [src]="photo.url"
+            [src]="photo.thumbUrl || photo.url"
             [alt]="photoTitle(photo) || 'Foto Emo Night Palermo'"
             [loading]="$first ? 'eager' : 'lazy'"
             (load)="markLoaded(photo.id)"
@@ -169,6 +167,13 @@
               class="w-0 group-hover:w-full h-0.5 bg-purple-600 transition-all duration-700 mt-2"
             ></div>
           </div>
+          <!-- sopra tutta la scheda: si apre con il tocco, il mouse o la tastiera -->
+          <button
+            type="button"
+            (click)="openPhoto(photo)"
+            [attr.aria-label]="'Apri la foto ' + photoTitle(photo)"
+            class="absolute inset-0 w-full h-full cursor-crosshair focus-visible:outline-4 focus-visible:-outline-offset-4 focus-visible:outline-purple-600"
+          ></button>
         </div>
       }
 
@@ -200,23 +205,27 @@
 
 <!-- LIGHTBOX -->
 @if (selectedPhoto()) {
-  <div
-    class="fixed inset-0 z-50 bg-black/95 flex items-center justify-center"
-    (click)="closePhoto()"
+  <!-- dialog nativo: Esc, focus trattenuto dentro e restituito alla foto alla chiusura -->
+  <dialog
+    #lightbox
+    aria-label="Foto ingrandita"
+    class="fixed inset-0 m-0 w-full h-full max-w-none max-h-none bg-black/95 flex items-center justify-center"
+    (click)="lightbox.close()"
+    (close)="closePhoto()"
   >
+    <button
+      (click)="lightbox.close()"
+      class="absolute top-2 right-2 z-10 p-2 text-white font-black text-[10px] uppercase tracking-widest hover:text-purple-500 transition-colors"
+    >
+      [ CLOSE_X ]
+    </button>
     <div
       class="relative max-w-5xl w-full mx-4 flex flex-col items-center"
       (click)="$event.stopPropagation()"
     >
       <button
-        (click)="closePhoto()"
-        class="absolute -top-12 right-0 text-white font-black text-[10px] uppercase tracking-widest hover:text-purple-500 transition-colors"
-      >
-        [ CLOSE_X ]
-      </button>
-
-      <button
         (click)="prevPhoto()"
+        aria-label="Foto precedente"
         class="absolute left-0 top-1/2 -translate-y-1/2 -translate-x-14 text-white font-black text-[10px] uppercase tracking-widest hover:text-purple-500 transition-colors hidden md:block"
       >
         ←
@@ -239,6 +248,7 @@
 
       <button
         (click)="nextPhoto()"
+        aria-label="Foto successiva"
         class="absolute right-0 top-1/2 -translate-y-1/2 translate-x-14 text-white font-black text-[10px] uppercase tracking-widest hover:text-purple-500 transition-colors hidden md:block"
       >
         →
@@ -278,5 +288,5 @@
         </button>
       </div>
     </div>
-  </div>
+  </dialog>
 }

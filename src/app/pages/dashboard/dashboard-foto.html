@@ -1,16 +1,12 @@
 <div class="max-w-5xl animate-in fade-in slide-in-from-bottom-4 duration-500">
-  <header class="mb-12 border-b-4 border-white pb-4 pt-6">
-    <h1 class="text-3xl md:text-5xl font-black uppercase italic tracking-tighter leading-none">
-      Photo_Archive
-    </h1>
-    <p class="text-gray-500 text-xs mt-4 uppercase font-bold tracking-widest">
-      // Nome file: PREFISSOEVENTO-GGMMAAAA-NNN.jpg ES. EMONIGHT-17102026-001.jpg
-      EMOXMAS-11122026-013.jpg
-    </p>
+  <app-dashboard-header
+    heading="Photo_Archive"
+    subtitle="Nome file: PREFISSOEVENTO-GGMMAAAA-NNN.jpg ES. EMONIGHT-17102026-001.jpg EMOXMAS-11122026-013.jpg"
+  >
     <p class="text-gray-500 text-xs mt-4 uppercase font-bold tracking-widest">
       // In gestione archivio la dashboard mostra già i prefissi per i vari format
     </p>
-  </header>
+  </app-dashboard-header>
 
   <!-- CARICAMENTO -->
   <section
@@ -277,26 +273,21 @@
           </button>
         </div>
         <ul class="grid grid-cols-2 sm:grid-cols-5 gap-3 text-center">
-          <li class="border border-white/10 p-2">
-            <span class="block text-xl font-black text-white">{{ s.caricate }}</span>
-            <span class="text-[9px] uppercase text-gray-500">caricate</span>
-          </li>
-          <li class="border border-white/10 p-2">
-            <span class="block text-xl font-black text-purple-400">{{ s.collegateAuto }}</span>
-            <span class="text-[9px] uppercase text-gray-500">collegate in automatico</span>
-          </li>
-          <li class="border border-white/10 p-2">
-            <span class="block text-xl font-black text-yellow-500">{{ s.nonConformi }}</span>
-            <span class="text-[9px] uppercase text-gray-500">non conformi</span>
-          </li>
-          <li class="border border-white/10 p-2">
-            <span class="block text-xl font-black text-gray-300">{{ s.duplicate }}</span>
-            <span class="text-[9px] uppercase text-gray-500">già presenti</span>
-          </li>
-          <li class="border border-white/10 p-2">
-            <span class="block text-xl font-black text-red-500">{{ s.errori.length }}</span>
-            <span class="text-[9px] uppercase text-gray-500">errori</span>
-          </li>
+          @for (
+            stat of [
+              { value: s.caricate, label: 'caricate', color: 'text-white' },
+              { value: s.collegateAuto, label: 'collegate in automatico', color: 'text-purple-400' },
+              { value: s.nonConformi, label: 'non conformi', color: 'text-yellow-500' },
+              { value: s.duplicate, label: 'già presenti', color: 'text-gray-300' },
+              { value: s.errori.length, label: 'errori', color: 'text-red-500' }
+            ];
+            track stat.label
+          ) {
+            <li class="border border-white/10 p-2">
+              <span class="block text-xl font-black" [class]="stat.color">{{ stat.value }}</span>
+              <span class="text-[9px] uppercase text-gray-500">{{ stat.label }}</span>
+            </li>
+          }
         </ul>
         @if (s.nonConformi) {
           <details class="text-[10px] text-gray-400">
@@ -425,7 +416,7 @@
           }
           <div>
             <img
-              [src]="photo.url"
+              [src]="photo.thumbUrl || photo.url"
               [alt]="photoTitle(photo) || 'Foto in modifica'"
               class="w-full md:w-40 h-40 object-cover border border-white/10"
             />
@@ -519,7 +510,7 @@
       } @else {
         <div class="relative group border border-white/10 overflow-hidden">
           <img
-            [src]="photo.url"
+            [src]="photo.thumbUrl || photo.url"
             [alt]="photoTitle(photo) || photo.originalName || 'Foto'"
             loading="lazy"
             class="w-full h-40 object-cover transition-all md:group-hover:brightness-50"

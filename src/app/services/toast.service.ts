@@ -20,6 +20,8 @@ export class ToastService {
   success(message: string) { this.show(message, 'success'); }
   error(message: string) { this.show(message, 'error'); }
   info(message: string) { this.show(message, 'info'); }
+  // messaggio spiegato dal backend ({ error }), altrimenti quello di ripiego
+  apiError(err: any, fallback: string) { this.error(err?.error?.error ?? fallback); }
 
   dismiss(id: number) {
     this.toasts.update(t => t.filter(toast => toast.id !== id));

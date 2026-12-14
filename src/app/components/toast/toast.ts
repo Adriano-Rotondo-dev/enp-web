@@ -3,7 +3,6 @@ import { ToastService } from '../../services/toast.service';
 
 @Component({
   selector: 'app-toast',
-  standalone: true,
   imports: [],
   template: `
     <div class="fixed bottom-6 right-6 z-50 flex flex-col gap-3 pointer-events-none" role="status" aria-live="polite">

@@ -3,7 +3,6 @@ import { RouterLink } from '@angular/router';
 
 @Component({
   selector: 'app-not-found',
-  standalone: true,
   imports: [RouterLink],
   template: `
     <div class="min-h-screen bg-black flex flex-col items-center justify-center px-6 text-center">

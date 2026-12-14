@@ -10,7 +10,6 @@ import { DashboardFotoComponent } from './dashboard-foto';
 // così file in caricamento, filtri e moduli non si perdono cambiando scheda.
 @Component({
   selector: 'app-dashboard',
-  standalone: true,
   imports: [DashboardEventoComponent, DashboardProgrammazioneComponent, DashboardArchivioComponent, DashboardFotoComponent],
   templateUrl: './dashboard.html'
 })
@@ -18,6 +17,11 @@ export class DashboardComponent implements OnInit {
   private auth = inject(AuthService);
   private eventService = inject(EventService);
 
+  readonly tabs = [
+    { id: 'evento', num: '01', label: 'Prossimo Evento', short: 'Evento' },
+    { id: 'archivio', num: '02', label: 'Gestione Archivio', short: 'Archivio' },
+    { id: 'foto', num: '03', label: 'Archivio Foto', short: 'Foto' }
+  ] as const;
   activeTab = signal<'evento' | 'archivio' | 'foto'>('evento');
   // scheda 01: aperta la Programmazione eventi al posto del Prossimo Evento
   planning = signal(false);

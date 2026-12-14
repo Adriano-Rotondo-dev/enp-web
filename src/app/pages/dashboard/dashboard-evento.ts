@@ -4,9 +4,10 @@ import { Observable, of } from 'rxjs';
 import { switchMap, tap } from 'rxjs/operators';
 import { EventService } from '../../services/event.service';
 import { ToastService } from '../../services/toast.service';
-import { NextEvent } from '../../models/event.model';
+import { NextEvent, emptyNextEvent } from '../../models/event.model';
 import { LoaderComponent } from '../../components/loader/loader';
 import { EventViewComponent } from '../../components/event-view/event-view';
+import { DashboardHeaderComponent } from './dashboard-header';
 
 const LINEUP_ROWS = 4;
 
@@ -14,8 +15,7 @@ const LINEUP_ROWS = 4;
 // Con [planned] lo stesso modulo modifica un evento in programmazione (id vuoto = nuovo)
 @Component({
   selector: 'app-dashboard-evento',
-  standalone: true,
-  imports: [FormsModule, LoaderComponent, EventViewComponent],
+  imports: [FormsModule, LoaderComponent, EventViewComponent, DashboardHeaderComponent],
   templateUrl: './dashboard-evento.html'
 })
 export class DashboardEventoComponent implements OnInit, OnDestroy {
@@ -33,9 +33,7 @@ export class DashboardEventoComponent implements OnInit, OnDestroy {
   isSaving = signal(false);
   // tipologie di Archive Manager (caricate dalla cornice della dashboard)
   eventTypes = this.eventService.eventTypes;
-  editableEvent = signal<NextEvent>({
-    id: '', title: '', date: '', time: '', location: '', address: '', description: '', price: 0, flyerUrl: null, lineup: []
-  });
+  editableEvent = signal<NextEvent>(emptyNextEvent());
 
   // flyer scelto ma non ancora caricato (si carica con UPDATE_STAGE_INFO)
   flyerFile: File | null = null;
@@ -128,7 +126,7 @@ export class DashboardEventoComponent implements OnInit, OnDestroy {
       },
       error: (err) => {
         // il backend spiega cosa manca (es. "Campo obbligatorio mancante: title")
-        this.toast.error(err?.error?.error ?? 'Salvataggio non riuscito');
+        this.toast.apiError(err, 'Salvataggio non riuscito');
         this.isSaving.set(false);
       }
     });
@@ -145,7 +143,7 @@ export class DashboardEventoComponent implements OnInit, OnDestroy {
         this.isSaving.set(false);
       },
       error: (err) => {
-        this.toast.error(err?.error?.error ?? 'Operazione non riuscita');
+        this.toast.apiError(err, 'Operazione non riuscita');
         this.isSaving.set(false);
       }
     });

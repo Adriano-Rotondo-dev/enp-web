@@ -2,7 +2,6 @@ import { Component, inject, signal } from '@angular/core';
 import { ToastService } from '../../services/toast.service';
 @Component({
   selector: 'app-contacts',
-  standalone: true,
   templateUrl: './contacts.html'
 })
 export class ContactsComponent {
@@ -14,6 +13,12 @@ export class ContactsComponent {
     // Telegram nascosto finché non c'è il link reale al canale
     // { name: 'Telegram', link: '', handle: 'Emo Night Palermo' },
     { name: 'Whatsapp', link: 'https://chat.whatsapp.com/Cr2lbpKJHzfI8sHTtbxB0r', handle: 'Emo Night Palermo' }
+  ];
+
+  faqs = [
+    { question: 'A che ora si inizia?', answer: 'Solitamente alle 21:30. Controlla le info del prossimo evento!' },
+    { question: 'Guardaroba presente?', answer: 'Nessun guardaroba.' },
+    { question: 'Biglietti in cassa?', answer: 'Sempre disponibile. Ricordate il timbro!' }
   ];
 
 readonly contactEmail = 'emonightpalermo@gmail.com';

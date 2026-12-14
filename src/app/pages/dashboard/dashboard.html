@@ -10,27 +10,15 @@
     </div>
 
     <nav class="flex flex-col gap-6">
-      <button
-        (click)="activeTab.set('evento')"
-        [class.text-purple-500]="activeTab() === 'evento'"
-        class="text-left uppercase font-black text-sm text-gray-500 hover:text-white transition-all tracking-tighter"
-      >
-        [ 01 ] Prossimo Evento
-      </button>
-      <button
-        (click)="activeTab.set('archivio')"
-        [class.text-purple-500]="activeTab() === 'archivio'"
-        class="text-left uppercase font-black text-sm text-gray-500 hover:text-white transition-all tracking-tighter"
-      >
-        [ 02 ] Gestione Archivio
-      </button>
-      <button
-        (click)="activeTab.set('foto')"
-        [class.text-purple-500]="activeTab() === 'foto'"
-        class="text-left uppercase font-black text-sm text-gray-500 hover:text-white transition-all tracking-tighter"
-      >
-        [ 03 ] Archivio Foto
-      </button>
+      @for (tab of tabs; track tab.id) {
+        <button
+          (click)="activeTab.set(tab.id)"
+          [class.text-purple-500]="activeTab() === tab.id"
+          class="text-left uppercase font-black text-sm text-gray-500 hover:text-white transition-all tracking-tighter"
+        >
+          [ {{ tab.num }} ] {{ tab.label }}
+        </button>
+      }
 
       <button
         (click)="logout()"
@@ -68,35 +56,17 @@
   <nav
     class="md:hidden fixed bottom-0 left-0 right-0 bg-[#050505] border-t border-white/10 flex z-50"
   >
-    <button
-      (click)="activeTab.set('evento')"
-      class="flex-1 flex flex-col items-center justify-center py-3 gap-1 transition-colors"
-      [class.text-purple-500]="activeTab() === 'evento'"
-      [class.text-gray-600]="activeTab() !== 'evento'"
-    >
-      <span class="text-[8px] font-black uppercase tracking-widest">01</span>
-      <span class="text-[10px] font-black uppercase tracking-tighter">Evento</span>
-    </button>
-
-    <button
-      (click)="activeTab.set('archivio')"
-      class="flex-1 flex flex-col items-center justify-center py-3 gap-1 transition-colors border-x border-white/10"
-      [class.text-purple-500]="activeTab() === 'archivio'"
-      [class.text-gray-600]="activeTab() !== 'archivio'"
-    >
-      <span class="text-[8px] font-black uppercase tracking-widest">02</span>
-      <span class="text-[10px] font-black uppercase tracking-tighter">Archivio</span>
-    </button>
-
-    <button
-      (click)="activeTab.set('foto')"
-      class="flex-1 flex flex-col items-center justify-center py-3 gap-1 transition-colors border-r border-white/10"
-      [class.text-purple-500]="activeTab() === 'foto'"
-      [class.text-gray-600]="activeTab() !== 'foto'"
-    >
-      <span class="text-[8px] font-black uppercase tracking-widest">03</span>
-      <span class="text-[10px] font-black uppercase tracking-tighter">Foto</span>
-    </button>
+    @for (tab of tabs; track tab.id) {
+      <button
+        (click)="activeTab.set(tab.id)"
+        class="flex-1 flex flex-col items-center justify-center py-3 gap-1 transition-colors border-r border-white/10"
+        [class.text-purple-500]="activeTab() === tab.id"
+        [class.text-gray-600]="activeTab() !== tab.id"
+      >
+        <span class="text-[8px] font-black uppercase tracking-widest">{{ tab.num }}</span>
+        <span class="text-[10px] font-black uppercase tracking-tighter">{{ tab.short }}</span>
+      </button>
+    }
 
     <button
       (click)="logout()"

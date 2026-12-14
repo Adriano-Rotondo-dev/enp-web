@@ -1,5 +1,5 @@
-import { Component, inject, PLATFORM_ID } from '@angular/core';
-import { isPlatformBrowser, DOCUMENT } from '@angular/common';
+import { Component, inject } from '@angular/core';
+import { DOCUMENT } from '@angular/common';
 import { Meta } from '@angular/platform-browser';
 import { RouterOutlet, Router, NavigationEnd } from '@angular/router';
 import { filter } from 'rxjs/operators' //filtro per eventi router
@@ -8,13 +8,11 @@ import { FooterComponent } from './components/footer/footer';
 import { ToastComponent } from './components/toast/toast';
 @Component({
   selector: 'app-root',
-  standalone: true,
   imports: [RouterOutlet, NavbarComponent, FooterComponent, ToastComponent],
   templateUrl: './app.html',
 })
 export class App {
   private router = inject(Router)
-  private platformId =inject(PLATFORM_ID)
   private document = inject(DOCUMENT);
   private meta = inject(Meta);
   // host canonico del sito (apex, senza www)
@@ -27,16 +25,19 @@ export class App {
       filter((event): event is NavigationEnd => event instanceof NavigationEnd)
     ).subscribe((event)=>{
       this.updateCanonical(event.urlAfterRedirects);
-      // scroll SOLO su browser
-      if (isPlatformBrowser(this.platformId)){
-        window.scrollTo({
-          // transizione smooth e non scattosa
-          top:0,
-          behavior:'smooth'
-        })
-      }
+      this.updateRobots();
+      // transizione smooth e non scattosa
+      window.scrollTo({ top: 0, behavior: 'smooth' });
     })
 
+  }
+
+  // rotte con data.noindex: fuori dai motori di ricerca; sulle altre il tag si toglie
+  private updateRobots() {
+    let route = this.router.routerState.snapshot.root;
+    while (route.firstChild) route = route.firstChild;
+    if (route.data['noindex']) this.meta.updateTag({ name: 'robots', content: 'noindex, nofollow' });
+    else this.meta.removeTag("name='robots'");
   }
 
   // canonical e og:url per ogni rotta, sempre sull'host canonico

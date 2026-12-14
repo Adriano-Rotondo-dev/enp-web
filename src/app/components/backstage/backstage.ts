@@ -1,17 +1,15 @@
-import { Component, signal, inject, OnDestroy } from '@angular/core';
+import { Component, signal, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../services/auth.service';
-import { Meta } from '@angular/platform-browser'
 
 @Component({
   selector: 'app-backstage',
-  standalone: true,
   imports: [FormsModule, RouterLink],
   templateUrl: './backstage.html',
   styleUrls: ['./backstage.css']
 })
-export class BackstageComponent implements OnDestroy {
+export class BackstageComponent {
   username = signal('');
   password = signal('');
   errorMessage = signal('');
@@ -19,15 +17,6 @@ export class BackstageComponent implements OnDestroy {
 
   private auth = inject(AuthService);
   private router = inject(Router);
-
-constructor(private meta: Meta){
-this.meta.updateTag({ name: 'robots', content: 'noindex, nofollow' })
-}
-
-  ngOnDestroy() {
-    // evita che il noindex resti sulle pagine visitate dopo (navigazione SPA)
-    this.meta.removeTag("name='robots'");
-  }
 
   login() {
     if (!this.username().trim() || !this.password()) return;

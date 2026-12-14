@@ -10,7 +10,6 @@ import { NextEvent } from '../../models/event.model';
 // quindi i valori derivati si ricalcolano a ogni controllo della vista.
 @Component({
   selector: 'app-event-view',
-  standalone: true,
   imports: [DatePipe, DecimalPipe, LoaderComponent],
   templateUrl: './event-view.html',
   styleUrl: './event-view.css'

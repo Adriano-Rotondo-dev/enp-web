@@ -1,17 +1,17 @@
 import { Component, OnInit, inject, output, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
-import { EventService } from '../../services/event.service';
+import { EventService, LoadStatus } from '../../services/event.service';
 import { ToastService } from '../../services/toast.service';
-import { NextEvent } from '../../models/event.model';
+import { NextEvent, emptyNextEvent } from '../../models/event.model';
 import { LoaderComponent } from '../../components/loader/loader';
+import { DashboardHeaderComponent } from './dashboard-header';
 import { DashboardEventoComponent } from './dashboard-evento';
 
 // Programmazione eventi (si apre dalla scheda 01): serate in preparazione, visibili solo in dashboard.
 // Il modulo è lo stesso del Prossimo Evento.
 @Component({
   selector: 'app-dashboard-programmazione',
-  standalone: true,
-  imports: [DatePipe, LoaderComponent, DashboardEventoComponent],
+  imports: [DatePipe, LoaderComponent, DashboardHeaderComponent, DashboardEventoComponent],
   templateUrl: './dashboard-programmazione.html'
 })
 export class DashboardProgrammazioneComponent implements OnInit {
@@ -25,7 +25,7 @@ export class DashboardProgrammazioneComponent implements OnInit {
   readonly max = 10; // stesso limite del backend
   events = this.eventService.plannedEvents;
   eventTypes = this.eventService.eventTypes;
-  status = signal<'loading' | 'ready' | 'unavailable'>('loading');
+  status = signal<LoadStatus>('loading');
   busy = signal(false);
   // evento aperto nel modulo (id vuoto = nuovo), null = elenco
   editing = signal<NextEvent | null>(null);
@@ -53,9 +53,7 @@ export class DashboardProgrammazioneComponent implements OnInit {
   }
 
   newEvent() {
-    this.editing.set({
-      id: '', title: '', date: '', time: '', location: '', address: '', description: '', lineup: []
-    });
+    this.editing.set(emptyNextEvent());
   }
 
   onSaved() {
@@ -91,7 +89,7 @@ export class DashboardProgrammazioneComponent implements OnInit {
       },
       error: (err) => {
         this.busy.set(false);
-        this.toast.error(err?.error?.error ?? 'Operazione non riuscita');
+        this.toast.apiError(err, 'Operazione non riuscita');
         this.load(); // l'elenco può essere cambiato da un altro admin
       }
     });

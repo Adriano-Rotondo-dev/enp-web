@@ -2,7 +2,9 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 
+import { By } from '@angular/platform-browser';
 import { DashboardArchivioComponent } from './dashboard-archivio';
+import { ArchiveFormComponent } from './archive-form';
 import { EventType } from '../../models/event.model';
 import { EventService } from '../../services/event.service';
 
@@ -107,9 +109,12 @@ describe('Dashboard - inserimento manuale di una serata', () => {
   const el = () => fixture.nativeElement as HTMLElement;
   const render = async () => { fixture.detectChanges(); await fixture.whenStable(); };
   const serata = (id: number, vol: string) => ({ id, vol, name: 'X', date: '1 GEN', description: '', posterUrl: '' });
+  // modulo della nuova serata: sempre montato, nascosto finché non si apre
+  const editForm = () => fixture.debugElement.query(By.css('app-archive-form:not(#new-archive-form)')).componentInstance as ArchiveFormComponent;
+  const newForm = () => fixture.debugElement.query(By.css('#new-archive-form')).componentInstance as ArchiveFormComponent;
   // il volume inviato al backend con il modulo com'è adesso
   const sentVol = () => {
-    component.saveToArchive();
+    newForm().save();
     const req = http.expectOne(r => r.url.endsWith('/archive-events/add.php'));
     req.flush({ error: 'stop' }, { status: 400, statusText: 'Bad Request' });
     return JSON.parse(req.request.body.get('event')).vol;
@@ -129,11 +134,11 @@ describe('Dashboard - inserimento manuale di una serata', () => {
   });
 
   it('il modulo parte chiuso e si apre con "Aggiungi manualmente"', async () => {
-    expect(el().querySelector('#new-archive-form')).toBeNull();
+    expect(el().querySelector('#new-archive-form')!.classList).toContain('hidden');
     const button = Array.from(el().querySelectorAll('button')).find(b => b.textContent?.includes('Aggiungi manualmente'))!;
     button.click();
     await render();
-    expect(el().querySelector('#new-archive-form')).not.toBeNull();
+    expect(el().querySelector('#new-archive-form')!.classList).not.toContain('hidden');
     // ogni campo ha la sua spiegazione
     const described = Array.from(el().querySelectorAll('#new-archive-form [aria-describedby]'));
     expect(described.length).toBe(7);
@@ -160,12 +165,29 @@ describe('Dashboard - inserimento manuale di una serata', () => {
   });
 
   it('in modifica mostra solo il numero e salva con "VOL."', async () => {
-    component.startEditArchiveEvent(component.archiveEvents()[0]);
+    component.editingArchiveEvent.set(component.archiveEvents()[0]);
     await render();
     const input = el().querySelector('#edit-archive-vol') as HTMLInputElement;
     expect(input.value).toBe('14');
     input.value = '16';
     input.dispatchEvent(new Event('input'));
-    expect(component.editingArchiveEvent()!.vol).toBe('VOL. 16');
+    expect(editForm().draft().vol).toBe('VOL. 16');
+    // l'elenco cambia solo dopo il salvataggio
+    expect(component.archiveEvents()[0].vol).toBe('14');
+  });
+
+  it('il poster scelto e poi annullato non finisce nella serata aperta dopo', async () => {
+    component.editingArchiveEvent.set(component.archiveEvents()[0]);
+    await render();
+    editForm().posterFile = new File(['x'], 'poster-sbagliato.jpg');
+    Array.from(el().querySelectorAll('button')).find(b => b.textContent?.includes('CANCEL'))!.click();
+    await render();
+    component.editingArchiveEvent.set(component.archiveEvents()[1]);
+    await render();
+    editForm().save();
+    const req = http.expectOne(r => r.url.endsWith('/archive-events/update.php'));
+    expect(req.request.body.get('file')).toBeNull();
+    req.flush({ posterUrl: '', linkedPhotos: 0 });
+    expect(component.editingArchiveEvent()).toBeNull();
   });
 });

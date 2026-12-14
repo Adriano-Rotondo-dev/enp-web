@@ -1,11 +1,5 @@
 <div class="max-w-7xl animate-in fade-in slide-in-from-bottom-4 duration-500">
-  <header class="mb-12 border-b-4 border-white pb-4 pt-6">
-    <h1
-      class="text-3xl md:text-5xl font-black uppercase italic tracking-tighter leading-none"
-    >
-      Archive_Manager
-    </h1>
-  </header>
+  <app-dashboard-header heading="Archive_Manager" />
 
   <!-- a sinistra form ed elenco serate, a destra le tipologie (sotto su mobile) -->
   <div class="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_340px] gap-10 items-start">
@@ -20,145 +14,12 @@
         >
           [ {{ showNewForm() ? 'Chiudi' : 'Aggiungi manualmente' }} ]
         </button>
-        <p class="text-[11px] leading-relaxed text-gray-400 max-w-md">
+        <p class="enp-hint max-w-md">
           Le serate concluse arrivano qui da sole.
         </p>
       </div>
-      @if (showNewForm()) {
-        <div
-          id="new-archive-form"
-          class="mt-6 relative grid grid-cols-1 md:grid-cols-2 gap-10 bg-white/5 p-6 md:p-8 border border-white/10 shadow-[10px_10px_0px_0px_rgba(147,51,234,0.1)]"
-        >
-          @if (saving() === 'new') {
-            <app-loader overlay size="sm" label="Salvataggio" />
-          }
-          <div class="space-y-6">
-            <div class="flex flex-col gap-2">
-              <label for="new-archive-vol" class="enp-label-accent"
-                >Volume Serata</label
-              >
-              <div class="flex items-center gap-3">
-                <span aria-hidden="true" class="font-black text-purple-500">VOL.</span>
-                <input
-                  id="new-archive-vol"
-                  type="number"
-                  min="0"
-                  step="1"
-                  [ngModel]="volNumber(newArchiveEvent().vol)"
-                  (ngModelChange)="newArchiveEvent().vol = volLabel($event)"
-                  aria-describedby="new-archive-vol-help"
-                  class="enp-input min-w-0 flex-1"
-                />
-              </div>
-              <p id="new-archive-vol-help" class="text-[11px] leading-relaxed text-gray-400">Solo il numero; se vuoto, si aggiunge da solo quello successivo.</p>
-            </div>
-            <div class="flex flex-col gap-2">
-              <label for="new-archive-name" class="enp-label-accent"
-                >Nome Evento</label
-              >
-              <input
-                id="new-archive-name"
-                aria-describedby="new-archive-name-help"
-                [(ngModel)]="newArchiveEvent().name"
-                class="enp-input"
-              />
-              <p id="new-archive-name-help" class="text-[11px] leading-relaxed text-gray-400">Titolo grande della serata.</p>
-            </div>
-            <div class="grid grid-cols-1 gap-4">
-              <div class="flex flex-col gap-2 min-w-0">
-                <label for="new-archive-type" class="enp-label-accent"
-                  >Tipologia</label
-                >
-                <select
-                  id="new-archive-type"
-                aria-describedby="new-archive-type-help"
-                  [(ngModel)]="newArchiveEvent().eventTypeId"
-                  class="w-full enp-input text-white"
-                >
-                  <option [ngValue]="null">— Nessuna —</option>
-                  @for (type of eventTypes(); track type.id) {
-                    <option [ngValue]="type.id">{{ type.label }}</option>
-                  }
-                </select>
-              <p id="new-archive-type-help" class="text-[11px] leading-relaxed text-gray-400">Collega le foto, non si vede sul sito.</p>
-              </div>
-              <div class="flex flex-col gap-2 min-w-0">
-                <label for="new-archive-day" class="enp-label-accent"
-                  >Data Serata</label
-                >
-                <input
-                  id="new-archive-day"
-                aria-describedby="new-archive-day-help"
-                  type="date"
-                  [(ngModel)]="newArchiveEvent().eventDay"
-                  class="w-full enp-input [color-scheme:dark]"
-                />
-              <p id="new-archive-day-help" class="text-[11px] leading-relaxed text-gray-400">Collega le foto, non si vede sul sito.</p>
-              </div>
-            </div>
-            <div class="flex flex-col gap-2">
-              <label for="new-archive-date" class="enp-label-accent"
-                >Data mostrata (es. 15 GEN)</label
-              >
-              <input
-                id="new-archive-date"
-                aria-describedby="new-archive-date-help"
-                [(ngModel)]="newArchiveEvent().date"
-                maxlength="20"
-                class="enp-input uppercase"
-              />
-              <p id="new-archive-date-help" class="text-[11px] leading-relaxed text-gray-400">La data che si legge sotto il titolo.</p>
-            </div>
-          </div>
-
-          <div class="space-y-6">
-            <div class="flex flex-col gap-2">
-              <label for="new-archive-desc" class="enp-label-accent"
-                >Descrizione</label
-              >
-              <textarea
-                id="new-archive-desc"
-                aria-describedby="new-archive-desc-help"
-                [(ngModel)]="newArchiveEvent().description"
-                rows="4"
-                class="enp-input"
-              ></textarea>
-              <p id="new-archive-desc-help" class="text-[11px] leading-relaxed text-gray-400">Testo sotto la data.</p>
-            </div>
-
-            <div class="flex flex-col gap-2">
-              <label class="enp-label-accent"
-                >Carica Poster_</label
-              >
-              <input
-                type="file"
-                #archiveFileInput
-                (change)="onPosterSelected($event, 'new')"
-                accept="image/*"
-                class="hidden"
-              />
-              <button
-                type="button"
-                aria-describedby="new-archive-poster-help"
-                (click)="archiveFileInput.click()"
-                class="w-full bg-black border border-dashed border-white/30 p-4 text-[10px] text-gray-500 hover:border-purple-600 hover:text-white transition-all flex flex-col items-center gap-2"
-              >
-                <span class="text-xl">📁</span>
-                {{ selectedArchiveFile ? selectedArchiveFile.name : 'SELECT_IMAGE_FILE' }}
-              </button>
-              <p id="new-archive-poster-help" class="text-[11px] leading-relaxed text-gray-400">Immagine verticale 3:4, max 5 MB.</p>
-            </div>
-
-            <button
-              (click)="saveToArchive()"
-              [disabled]="isSaving()"
-              class="w-full bg-white text-black font-black py-4 uppercase tracking-[0.2em] hover:bg-purple-600 hover:text-white transition-all disabled:opacity-50"
-            >
-              {{ saving() === 'new' ? 'PUSHING...' : 'PUSH_TO_HISTORY' }}
-            </button>
-          </div>
-        </div>
-      }
+      <!-- resta montato: chiudendolo non si perde quello che si è scritto -->
+      <app-archive-form id="new-archive-form" class="mt-6" [class]="showNewForm() ? 'block' : 'hidden'" />
 
       <div class="mt-16">
         <h4 class="text-[10px] font-black uppercase tracking-widest text-gray-500 mb-6 italic">
@@ -167,160 +28,11 @@
         <div class="space-y-3">
           @for (event of archiveEvents(); track event.id) {
             @if (editingArchiveEvent()?.id === event.id) {
-              <div
-                class="relative border border-purple-600 p-6 space-y-4 bg-white/5 animate-in zoom-in-95 duration-200"
-              >
-                @if (saving() === 'edit') {
-                  <app-loader overlay size="sm" label="Salvataggio" />
-                }
-                <div class="grid grid-cols-2 gap-4">
-                  <div class="flex flex-col gap-1">
-                    <label for="edit-archive-vol" class="enp-label-sm">Volume</label>
-                    <div class="flex items-center gap-3">
-                      <span aria-hidden="true" class="font-black text-purple-500">VOL.</span>
-                      <input
-                        id="edit-archive-vol"
-                        type="number"
-                        min="0"
-                        step="1"
-                        [ngModel]="volNumber(editingArchiveEvent()!.vol)"
-                        (ngModelChange)="editingArchiveEvent()!.vol = volLabel($event)"
-                        class="enp-input-sm min-w-0 flex-1"
-                      />
-                    </div>
-                  </div>
-                  <div class="flex flex-col gap-1">
-                    <label for="edit-archive-date" class="enp-label-sm">Data mostrata</label>
-                    <input
-                      id="edit-archive-date"
-                      [(ngModel)]="editingArchiveEvent()!.date"
-                      maxlength="20"
-                      class="enp-input-sm uppercase"
-                    />
-                  </div>
-                </div>
-
-                <div class="grid grid-cols-1 gap-4">
-                  <div class="flex flex-col gap-1 min-w-0">
-                    <label for="edit-archive-type" class="enp-label-sm">Tipologia</label>
-                    <select
-                      id="edit-archive-type"
-                      [(ngModel)]="editingArchiveEvent()!.eventTypeId"
-                      class="enp-input-sm text-white"
-                    >
-                      <option [ngValue]="null">— Nessuna —</option>
-                      @for (type of eventTypes(); track type.id) {
-                        <option [ngValue]="type.id">{{ type.label }}</option>
-                      }
-                    </select>
-                  </div>
-                  <div class="flex flex-col gap-1 min-w-0">
-                    <label for="edit-archive-day" class="enp-label-sm">Data Serata</label>
-                    <input
-                      id="edit-archive-day"
-                      type="date"
-                      [(ngModel)]="editingArchiveEvent()!.eventDay"
-                      class="enp-input-sm [color-scheme:dark]"
-                    />
-                  </div>
-                </div>
-
-                <div class="flex flex-col gap-1">
-                  <label for="edit-archive-name" class="enp-label-sm"
-                    >Nome Evento</label
-                  >
-                  <input
-                    id="edit-archive-name"
-                    [(ngModel)]="editingArchiveEvent()!.name"
-                    class="enp-input-sm"
-                  />
-                </div>
-
-                <div class="flex flex-col gap-1">
-                  <label for="edit-archive-desc" class="enp-label-sm"
-                    >Descrizione</label
-                  >
-                  <textarea
-                    id="edit-archive-desc"
-                    [(ngModel)]="editingArchiveEvent()!.description"
-                    rows="3"
-                    class="enp-input-sm"
-                  ></textarea>
-                </div>
-                <div class="flex flex-col gap-1">
-                  <label class="enp-label-sm"
-                    >Aggiorna Poster_</label
-                  >
-
-                  @if (editingArchiveEvent()?.posterUrl) {
-                    <img
-                      [src]="editingArchiveEvent()?.posterUrl"
-                      [alt]="'Poster ' + (editingArchiveEvent()?.name ?? '')"
-                      class="w-20 h-20 object-cover border border-white/10 mb-2"
-                    />
-                  }
-
-                  <input
-                    type="file"
-                    #editArchiveFileInput
-                    (change)="onPosterSelected($event, 'edit')"
-                    accept="image/*"
-                    class="hidden"
-                  />
-
-                  <button
-                    type="button"
-                    (click)="editArchiveFileInput.click()"
-                    class="w-full bg-black border border-dashed border-white/30 p-3 text-[10px] text-gray-500 hover:border-purple-600 hover:text-white transition-all flex items-center justify-center gap-2"
-                  >
-                    <span>📷</span>
-                    {{
-                      selectedEditArchiveFile
-                        ? selectedEditArchiveFile.name
-                        : 'CAMBIA_IMAGE_FILE'
-                    }}
-                  </button>
-                </div>
-                <div class="grid grid-cols-2 gap-4">
-                  <div class="flex flex-col gap-1">
-                    <label for="edit-archive-spotify" class="enp-label-sm"
-                      >Spotify URL</label
-                    >
-                    <input
-                      id="edit-archive-spotify"
-                      [(ngModel)]="editingArchiveEvent()!.spotifyUrl"
-                      placeholder="https://open.spotify.com/..."
-                      class="enp-input-sm"
-                    />
-                  </div>
-                  <div class="flex flex-col gap-1">
-                    <label for="edit-archive-live" class="enp-label-sm"
-                      >Live Music URL</label
-                    >
-                    <input
-                      id="edit-archive-live"
-                      [(ngModel)]="editingArchiveEvent()!.liveMusicUrl"
-                      placeholder="https://..."
-                      class="enp-input-sm"
-                    />
-                  </div>
-                </div>
-                <div class="flex gap-3 pt-2">
-                  <button
-                    (click)="saveArchiveEventEdit()"
-                    [disabled]="isSaving()"
-                    class="bg-purple-600 text-white px-6 py-2 text-[10px] font-black uppercase hover:bg-white hover:text-black transition-colors disabled:opacity-50"
-                  >
-                    SAVE_CHANGES
-                  </button>
-                  <button
-                    (click)="editingArchiveEvent.set(null)"
-                    class="border border-white/20 text-gray-500 px-6 py-2 text-[10px] font-black uppercase hover:text-white"
-                  >
-                    CANCEL
-                  </button>
-                </div>
-              </div>
+              <app-archive-form
+                class="block animate-in zoom-in-95 duration-200"
+                [event]="event"
+                (closed)="editingArchiveEvent.set(null)"
+              />
             } @else {
               <div
                 class="flex items-center justify-between gap-4 border border-white/10 p-4 hover:border-white/30 transition-all group"
@@ -345,7 +57,7 @@
                   class="flex gap-4 shrink-0 opacity-100 md:opacity-0 md:group-hover:opacity-100 md:focus-within:opacity-100 transition-all"
                 >
                   <button
-                    (click)="startEditArchiveEvent(event)"
+                    (click)="editingArchiveEvent.set(event)"
                     class="text-[10px] font-black uppercase text-gray-500 hover:text-white"
                   >
                     [ EDIT ]
@@ -369,7 +81,7 @@
       class="relative border border-white/10 bg-white/5 p-6 space-y-6 lg:sticky lg:top-6"
       aria-labelledby="event-types-title"
     >
-      @if (saving() === 'type') {
+      @if (isSaving()) {
         <app-loader overlay size="sm" label="Salvataggio" />
       }
       <div>

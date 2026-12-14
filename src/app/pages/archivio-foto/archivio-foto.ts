@@ -1,4 +1,4 @@
-import { Component, computed, inject, linkedSignal, OnInit, signal } from '@angular/core';
+import { Component, computed, effect, ElementRef, inject, linkedSignal, OnInit, signal, viewChild } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { EventService } from '../../services/event.service';
 import { EnpPhoto } from '../../models/event.model';
@@ -7,9 +7,13 @@ import { LoaderComponent } from '../../components/loader/loader';
 
 @Component({
   selector: 'app-archivio-foto',
-  standalone: true,
   imports: [LoaderComponent],
-  templateUrl: './archivio-foto.html'
+  templateUrl: './archivio-foto.html',
+  host: {
+    // senza foto aperta non fanno nulla
+    '(document:keydown.arrowleft)': 'prevPhoto()',
+    '(document:keydown.arrowright)': 'nextPhoto()'
+  }
 })
 export class ArchivioFotoComponent implements OnInit {
   private eventService = inject(EventService);
@@ -30,6 +34,8 @@ export class ArchivioFotoComponent implements OnInit {
 
   // ─── LIGHTBOX ───
   selectedPhoto = signal<EnpPhoto | null>(null);
+  private lightbox = viewChild<ElementRef<HTMLDialogElement>>('lightbox');
+  private openLightbox = effect(() => this.lightbox()?.nativeElement.showModal());
 
   // foto già arrivate (o fallite): sulle altre resta il loader
   loaded = signal(new Set<number>());

@@ -5,16 +5,13 @@ import { ToastService } from '../../services/toast.service';
 import { ArchiveEvent, EventType } from '../../models/event.model';
 import { EVENT_TYPE_PREFIX_REGEX, formatDay } from '../../utils/photo-filename';
 import { LoaderComponent } from '../../components/loader/loader';
-
-const emptyArchiveEvent = (): ArchiveEvent => ({
-  id: 0, vol: '', name: '', date: '', description: '', posterUrl: '', eventTypeId: null, eventDay: ''
-});
+import { DashboardHeaderComponent } from './dashboard-header';
+import { ArchiveFormComponent } from './archive-form';
 
 // Scheda 02 della dashboard: serate dell'archivio e tipologie evento
 @Component({
   selector: 'app-dashboard-archivio',
-  standalone: true,
-  imports: [FormsModule, LoaderComponent],
+  imports: [FormsModule, LoaderComponent, DashboardHeaderComponent, ArchiveFormComponent],
   templateUrl: './dashboard-archivio.html'
 })
 export class DashboardArchivioComponent {
@@ -22,23 +19,14 @@ export class DashboardArchivioComponent {
   private toast = inject(ToastService);
 
   formatDay = formatDay;
-  // riquadro in salvataggio (nuova serata, serata in modifica, tipologie): lì compare il loader
-  saving = signal<'' | 'new' | 'edit' | 'type'>('');
-  isSaving = computed(() => !!this.saving());
+  isSaving = signal(false); // tipologie: il modulo delle serate ha il suo
 
   // Serate
   archiveEvents = this.eventService.archiveEvents;
-  newArchiveEvent = signal<ArchiveEvent>(emptyArchiveEvent());
-  selectedArchiveFile: File | null = null;
-  selectedEditArchiveFile: File | null = null;
   editingArchiveEvent = signal<ArchiveEvent | null>(null);
 
   // il modulo di inserimento parte chiuso: di norma le serate arrivano da sole da Prossimo Evento
   showNewForm = signal(false);
-  // volume proposto: il più alto in archivio + 1 (stessa regola del backend); null finché l'archivio non è caricato
-  nextVol = computed(() => this.eventService.archiveStatus() === 'ready'
-    ? Math.max(0, ...this.archiveEvents().map(e => this.volNumber(e.vol) ?? 0)) + 1
-    : null);
 
   // Tipologie evento
   eventTypes = this.eventService.eventTypes;
@@ -60,84 +48,11 @@ export class DashboardArchivioComponent {
   );
 
   private saveFailed = (err: any) => {
-    this.saving.set('');
-    this.toast.error(err?.error?.error ?? 'Salvataggio non riuscito');
+    this.isSaving.set(false);
+    this.toast.apiError(err, 'Salvataggio non riuscito');
   };
 
   // --- SERATE ---
-
-  // nei moduli si scrive solo il numero: "VOL." lo aggiunge la dashboard
-  volNumber(vol: string): number | null {
-    const digits = vol.match(/\d+/);
-    return digits ? Number(digits[0]) : null;
-  }
-
-  volLabel(num: number | null): string {
-    return num == null ? '' : `VOL. ${num}`;
-  }
-
-  // anteprima del poster scelto, nel modulo nuovo o in quello di modifica
-  onPosterSelected(event: Event, target: 'new' | 'edit') {
-    const file = (event.target as HTMLInputElement).files?.[0];
-    if (!file) return;
-    if (target === 'new') this.selectedArchiveFile = file; else this.selectedEditArchiveFile = file;
-    const reader = new FileReader();
-    reader.onload = () => {
-      const posterUrl = reader.result as string;
-      if (target === 'new') this.newArchiveEvent.update(prev => ({ ...prev, posterUrl }));
-      else this.editingArchiveEvent.update(prev => prev ? { ...prev, posterUrl } : null);
-    };
-    reader.readAsDataURL(file);
-  }
-
-  // toast di esito della serata, con le foto collegate a ritroso dal backend
-  private archiveSaved(message: string, res: any) {
-    const linked = Number(res?.linkedPhotos) || 0;
-    if (linked > 0) {
-      this.toast.success(`${message} · ${linked} ${linked === 1 ? 'foto collegata' : 'foto collegate'} in automatico`);
-      this.eventService.loadPhotos().subscribe();
-    } else {
-      this.toast.success(message);
-    }
-    // i conteggi delle tipologie cambiano
-    this.eventService.loadEventTypes().subscribe();
-  }
-
-  saveToArchive() {
-    this.saving.set('new');
-    const event = this.newArchiveEvent();
-    // volume lasciato vuoto: quello successivo
-    this.eventService.addToArchive({ ...event, vol: event.vol || this.volLabel(this.nextVol()) }, this.selectedArchiveFile).subscribe({
-      next: (res) => {
-        this.newArchiveEvent.set(emptyArchiveEvent());
-        this.selectedArchiveFile = null;
-        this.saving.set('');
-        this.archiveSaved('Serata aggiunta all\'archivio', res);
-        // ricarica l'archivio per avere l'id vero assegnato dal backend
-        this.eventService.loadArchiveEvents().subscribe();
-      },
-      error: this.saveFailed
-    });
-  }
-
-  startEditArchiveEvent(event: ArchiveEvent) {
-    this.editingArchiveEvent.set({ ...event, eventTypeId: event.eventTypeId ?? null, eventDay: event.eventDay ?? '' });
-  }
-
-  saveArchiveEventEdit() {
-    const edited = this.editingArchiveEvent();
-    if (!edited) return;
-    this.saving.set('edit');
-    this.eventService.updateArchiveEvent(edited, this.selectedEditArchiveFile).subscribe({
-      next: (res) => {
-        this.editingArchiveEvent.set(null);
-        this.selectedEditArchiveFile = null;
-        this.saving.set('');
-        this.archiveSaved('Serata aggiornata', res);
-      },
-      error: this.saveFailed
-    });
-  }
 
   deleteArchiveEvent(id: number) {
     if (!confirm("Sei sicuro di voler eliminare questo evento dall'archivio?")) return;
@@ -147,7 +62,7 @@ export class DashboardArchivioComponent {
         this.eventService.loadPhotos().subscribe();
         this.eventService.loadEventTypes().subscribe();
       },
-      error: (err) => this.toast.error(err?.error?.error ?? 'Eliminazione non riuscita')
+      error: (err) => this.toast.apiError(err, 'Eliminazione non riuscita')
     });
   }
 
@@ -166,18 +81,15 @@ export class DashboardArchivioComponent {
       this.toast.error(this.newTypePrefixError() ?? 'Prefisso e nome sono obbligatori');
       return;
     }
-    this.saving.set('type');
+    this.isSaving.set(true);
     this.eventService.addEventType(this.newTypePrefix(), this.newTypeLabel()).subscribe({
       next: (saved) => {
-        this.saving.set('');
+        this.isSaving.set(false);
         this.newTypePrefix.set('');
         this.newTypeLabel.set('');
         this.toast.success(`Tipologia ${saved.prefix} aggiunta`);
       },
-      error: (err) => {
-        this.saving.set('');
-        this.toast.error(err?.error?.error ?? (err?.status === 409 ? 'Prefisso già esistente' : 'Salvataggio non riuscito'));
-      }
+      error: this.saveFailed
     });
   }
 
@@ -194,10 +106,10 @@ export class DashboardArchivioComponent {
       this.toast.error('Il nome è obbligatorio (max 100 caratteri)');
       return;
     }
-    this.saving.set('type');
+    this.isSaving.set(true);
     this.eventService.updateEventType(id, label).subscribe({
       next: () => {
-        this.saving.set('');
+        this.isSaving.set(false);
         this.editingTypeId.set(null);
         this.toast.success('Tipologia aggiornata');
       },
@@ -217,7 +129,7 @@ export class DashboardArchivioComponent {
           this.toast.error(`Tipologia in uso: ${a} serate, ${f} foto`);
           this.eventService.loadEventTypes().subscribe();
         } else {
-          this.toast.error(err?.error?.error ?? 'Eliminazione non riuscita');
+          this.toast.apiError(err, 'Eliminazione non riuscita');
         }
       }
     });

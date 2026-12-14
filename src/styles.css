@@ -79,3 +79,10 @@ main {
 @utility enp-label-sm {
   @apply text-[9px] uppercase text-purple-500 font-bold;
 }
+@utility enp-hint {
+  @apply text-[11px] leading-relaxed text-gray-400;
+}
+/* pulsanti in testa alle schede: colori di bordo e sfondo si aggiungono accanto */
+@utility enp-btn {
+  @apply border-2 px-5 py-2 text-xs font-black uppercase tracking-widest transition-all disabled:opacity-50;
+}

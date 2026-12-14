@@ -1,20 +1,17 @@
-import { Component, signal, OnInit, OnDestroy, inject, PLATFORM_ID } from '@angular/core';
-import { DatePipe, isPlatformBrowser } from '@angular/common';
-import { Router } from '@angular/router';
+import { Component, signal, OnInit, OnDestroy, inject } from '@angular/core';
+import { DatePipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { EventService } from '../../services/event.service';
 import { LoaderComponent } from '../loader/loader';
+import { InstagramIconComponent } from '../instagram-icon/instagram-icon';
 
 @Component({
   selector: 'app-home',
-  standalone: true,
-  imports: [DatePipe, RouterLink, LoaderComponent],
+  imports: [DatePipe, RouterLink, LoaderComponent, InstagramIconComponent],
   templateUrl: './home.html',
   styleUrl: './home.css'
 })
 export class HomeComponent implements OnInit, OnDestroy {
-  private router = inject(Router);
-  private platformId = inject(PLATFORM_ID);
   private eventService = inject(EventService);
 
   // Legge lo stesso segnale centrale — nessuna duplicazione di dati
@@ -29,25 +26,25 @@ export class HomeComponent implements OnInit, OnDestroy {
   private carouselTimer: any;
   private countdownTimer: any;
 
-ngOnInit() {
-  if (isPlatformBrowser(this.platformId)) {
+  ngOnInit() {
     if (this.eventStatus() !== 'ready') this.eventService.loadNextEvent().subscribe();
     this.carouselTimer = setInterval(() => this.nextImage(), 5000);
     this.updateCountdown();
     this.countdownTimer = setInterval(() => this.updateCountdown(), 1000);
   }
-}
 
   ngOnDestroy() {
-    if (this.carouselTimer) clearInterval(this.carouselTimer);
-    if (this.countdownTimer) clearInterval(this.countdownTimer);
+    clearInterval(this.carouselTimer);
+    clearInterval(this.countdownTimer);
   }
 
-  goToNextEventPage() { this.router.navigate(['/prossimo-evento']); }
   nextImage() { this.currentIndex.update(i => (i + 1) % this.images.length); }
 
   updateCountdown() {
-    const target = new Date(this.nextEvent().date).getTime();
+    // conta fino all'orario di inizio; se manca, fino all'inizio del giorno
+    const { date, time } = this.nextEvent();
+    const start = time.match(/^\d{2}:\d{2}/)?.[0] ?? '00:00';
+    const target = new Date(`${date.slice(0, 10)}T${start}`).getTime();
     const now = Date.now();
     const diff = target - now;
 
