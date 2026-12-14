@@ -2,6 +2,7 @@ import { Component, OnInit, inject, signal } from '@angular/core';
 import { AuthService } from '../../services/auth.service';
 import { EventService } from '../../services/event.service';
 import { DashboardEventoComponent } from './dashboard-evento';
+import { DashboardProgrammazioneComponent } from './dashboard-programmazione';
 import { DashboardArchivioComponent } from './dashboard-archivio';
 import { DashboardFotoComponent } from './dashboard-foto';
 
@@ -10,7 +11,7 @@ import { DashboardFotoComponent } from './dashboard-foto';
 @Component({
   selector: 'app-dashboard',
   standalone: true,
-  imports: [DashboardEventoComponent, DashboardArchivioComponent, DashboardFotoComponent],
+  imports: [DashboardEventoComponent, DashboardProgrammazioneComponent, DashboardArchivioComponent, DashboardFotoComponent],
   templateUrl: './dashboard.html'
 })
 export class DashboardComponent implements OnInit {
@@ -18,6 +19,8 @@ export class DashboardComponent implements OnInit {
   private eventService = inject(EventService);
 
   activeTab = signal<'evento' | 'archivio' | 'foto'>('evento');
+  // scheda 01: aperta la Programmazione eventi al posto del Prossimo Evento
+  planning = signal(false);
   isConfirmingLogout = signal(false);
 
   ngOnInit() {

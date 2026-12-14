@@ -3,23 +3,41 @@
     <h1
       class="text-3xl md:text-5xl font-black uppercase italic tracking-tighter leading-none"
     >
-      Edit_Event
+      {{ !planned() ? 'Edit_Event' : planned()!.id ? 'Edit_Planned' : 'New_Planned' }}
     </h1>
     <p class="text-gray-500 text-xs mt-4 uppercase font-bold tracking-widest">
-      // Pannello di controllo stage
+      // {{ planned() ? 'Nessun campo è obbligatorio' : 'Pannello di controllo stage' }}
     </p>
     <div class="mt-6 flex flex-wrap items-center gap-x-6 gap-y-3">
-      <button
-        type="button"
-        (click)="clearEvent()"
-        [disabled]="isSaving()"
-        class="border-2 border-red-500 text-red-500 px-5 py-2 text-xs font-black uppercase tracking-widest hover:bg-red-500 hover:text-black transition-all disabled:opacity-50"
-      >
-        [ Svuota info ]
-      </button>
-      <p class="text-[9px] uppercase text-gray-500 max-w-md">
-        A serata conclusa l'evento passa da solo in Past Nights.
-      </p>
+      @if (planned()) {
+        <button
+          type="button"
+          (click)="closed.emit()"
+          [disabled]="isSaving()"
+          class="border-2 border-white/40 text-white px-5 py-2 text-xs font-black uppercase tracking-widest hover:bg-white hover:text-black transition-all disabled:opacity-50"
+        >
+          [ Torna all'elenco ]
+        </button>
+      } @else {
+        <button
+          type="button"
+          (click)="openPlanner.emit()"
+          class="border-2 border-purple-600 bg-purple-600 text-white px-5 py-2 text-xs font-black uppercase tracking-widest hover:bg-white hover:text-black transition-all"
+        >
+          [ Programmazione eventi ]
+        </button>
+        <button
+          type="button"
+          (click)="clearEvent()"
+          [disabled]="isSaving()"
+          class="border-2 border-red-500 text-red-500 px-5 py-2 text-xs font-black uppercase tracking-widest hover:bg-red-500 hover:text-black transition-all disabled:opacity-50"
+        >
+          [ Svuota info ]
+        </button>
+        <p class="text-[9px] uppercase text-gray-500 max-w-md">
+          A serata conclusa l'evento passa da solo in Past Nights.
+        </p>
+      }
     </div>
   </header>
 
@@ -37,13 +55,13 @@
       </h3>
 
       <div class="flex flex-col gap-2">
-        <label for="event-title" class="enp-label">Titolo Evento</label>
-        <input id="event-title" [(ngModel)]="editableEvent().title" class="enp-input" />
+        <label [for]="idPrefix() + 'title'" class="enp-label">Titolo Evento</label>
+        <input [id]="idPrefix() + 'title'" [(ngModel)]="editableEvent().title" class="enp-input" />
       </div>
 
       <div class="flex flex-col gap-2">
-        <label for="event-type" class="enp-label">Tipologia (uso interno)</label>
-        <select id="event-type" [(ngModel)]="editableEvent().eventTypeId" class="enp-input text-white">
+        <label [for]="idPrefix() + 'type'" class="enp-label">Tipologia (uso interno)</label>
+        <select [id]="idPrefix() + 'type'" [(ngModel)]="editableEvent().eventTypeId" class="enp-input text-white">
           <option [ngValue]="null">— Nessuna —</option>
           @for (type of eventTypes(); track type.id) {
             <option [ngValue]="type.id">{{ type.label }} ({{ type.prefix }})</option>
@@ -56,9 +74,9 @@
 
       <div class="grid grid-cols-2 gap-4 items-end">
         <div class="flex flex-col gap-2">
-          <label for="event-date" class="enp-label">Data</label>
+          <label [for]="idPrefix() + 'date'" class="enp-label">Data</label>
           <input
-            id="event-date"
+            [id]="idPrefix() + 'date'"
             type="date"
             [ngModel]="editableEvent().date.slice(0, 10)"
             (ngModelChange)="editableEvent().date = $event"
@@ -66,9 +84,9 @@
           />
         </div>
         <div class="flex flex-col gap-2">
-          <label for="event-time" class="enp-label">Orario Inizio (facoltativo)</label>
+          <label [for]="idPrefix() + 'time'" class="enp-label">Orario Inizio (facoltativo)</label>
           <input
-            id="event-time"
+            [id]="idPrefix() + 'time'"
             type="time"
             [(ngModel)]="editableEvent().time"
             class="enp-input invert brightness-200"
@@ -77,9 +95,9 @@
       </div>
 
       <div class="flex flex-col gap-2">
-        <label for="event-price" class="enp-label">Ticket (€)</label>
+        <label [for]="idPrefix() + 'price'" class="enp-label">Ticket (€)</label>
         <input
-          id="event-price"
+          [id]="idPrefix() + 'price'"
           type="number"
           min="0"
           step="0.5"
@@ -91,15 +109,15 @@
       </div>
 
       <div class="flex flex-col gap-2">
-        <label for="event-location" class="enp-label">Location Name (facoltativo)</label>
-        <input id="event-location" [(ngModel)]="editableEvent().location" class="enp-input" />
+        <label [for]="idPrefix() + 'location'" class="enp-label">Location Name (facoltativo)</label>
+        <input [id]="idPrefix() + 'location'" [(ngModel)]="editableEvent().location" class="enp-input" />
         <p class="text-[9px] uppercase text-gray-500">Se vuoto, il box Location non compare sul sito.</p>
       </div>
 
       <div class="flex flex-col gap-2">
-        <label for="event-location-url" class="enp-label">Link location (Instagram o Maps)</label>
+        <label [for]="idPrefix() + 'location-url'" class="enp-label">Link location (Instagram o Maps)</label>
         <input
-          id="event-location-url"
+          [id]="idPrefix() + 'location-url'"
           type="url"
           [(ngModel)]="editableEvent().mapsUrl"
           maxlength="2048"
@@ -135,7 +153,7 @@
             @if (flyerPreview() || editableEvent().flyerUrl) {
               <button type="button" (click)="clearFlyer()" class="text-left text-red-500 hover:text-white">[ Togli flyer ]</button>
             }
-            <p class="text-[9px] text-gray-500 font-normal normal-case">jpg, png o webp, max 5 MB. Viene caricato con UPDATE_STAGE_INFO.</p>
+            <p class="text-[9px] text-gray-500 font-normal normal-case">jpg, png o webp, max 5 MB. Viene caricato con {{ saveLabel() }}.</p>
           </div>
         </div>
       </div>
@@ -182,8 +200,8 @@
       </div>
 
       <div class="flex flex-col gap-2 pt-4">
-        <label for="event-desc" class="enp-label">Descrizione_Evento</label>
-        <textarea id="event-desc" [(ngModel)]="editableEvent().description" rows="3" class="enp-input"></textarea>
+        <label [for]="idPrefix() + 'desc'" class="enp-label">Descrizione_Evento</label>
+        <textarea [id]="idPrefix() + 'desc'" [(ngModel)]="editableEvent().description" rows="3" class="enp-input"></textarea>
       </div>
 
       <button
@@ -191,7 +209,7 @@
         [disabled]="isSaving()"
         class="w-full bg-purple-600 text-white font-black py-4 uppercase tracking-[0.2em] shadow-[8px_8px_0px_0px_rgba(255,255,255,0.1)] hover:bg-white hover:text-black transition-all disabled:opacity-50"
       >
-        {{ isSaving() ? 'UPDATING...' : 'UPDATE_STAGE_INFO' }}
+        {{ isSaving() ? 'UPDATING...' : saveLabel() }}
       </button>
     </div>
   </div>
@@ -203,7 +221,7 @@
       <app-event-view class="block pointer-events-none" [event]="editableEvent()" [flyerPreview]="flyerPreview()" />
     </div>
     <p class="text-[9px] uppercase text-gray-500 mt-3">
-      Si aggiorna mentre scrivi. Sul sito cambia solo dopo UPDATE_STAGE_INFO.
+      Si aggiorna mentre scrivi. {{ planned() ? 'Sul sito non compare.' : 'Sul sito cambia solo dopo UPDATE_STAGE_INFO.' }}
     </p>
   </aside>
   </div>

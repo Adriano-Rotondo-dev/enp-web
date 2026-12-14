@@ -1,7 +1,7 @@
 import { Injectable, signal, inject, computed } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable, of, from, defer, EMPTY } from 'rxjs';
-import { tap, catchError, concatMap, finalize, map, toArray } from 'rxjs/operators';
+import { tap, catchError, concatMap, finalize, map, toArray, switchMap, defaultIfEmpty } from 'rxjs/operators';
 import { environment } from '../../environments/environment';
 import {
   NextEvent, ArchiveEvent, EnpPhoto, EventType, PhotoUploadMeta, UploadedPhoto, UploadProgress, UploadSummary
@@ -33,6 +33,7 @@ export class EventService {
     day.setHours(0, 0, 0, 0);
     return Date.now() < day.getTime() + 30 * 3600000;
   });
+  plannedEvents = signal<NextEvent[]>([]);
   archiveEvents = signal<ArchiveEvent[]>([]);
   archiveStatus = signal<LoadStatus>('loading');
   photos = signal<EnpPhoto[]>([]);
@@ -78,15 +79,42 @@ export class EventService {
   }
 
   // flyer del prossimo evento: carica (o sostituisce) con un file, oppure lo toglie con null
-  updateEventFlyer(file: File | null): Observable<{ flyerUrl: string | null }> {
-    const url = `${this.apiUrl}/event-flyer.php`;
+  // (o di un evento in programmazione, con plannedId)
+  updateEventFlyer(file: File | null, plannedId?: string): Observable<{ flyerUrl: string | null }> {
+    const url = `${this.apiUrl}/event-flyer.php${plannedId ? `?planned=${plannedId}` : ''}`;
     const form = new FormData();
     if (file) form.append('file', file);
     const request = file
       ? this.http.post<{ flyerUrl: string | null }>(url, form)
       : this.http.delete<{ flyerUrl: string | null }>(url);
     return request.pipe(
-      tap(({ flyerUrl }) => this.nextEvent.update(e => ({ ...e, flyerUrl })))
+      tap(({ flyerUrl }) => {
+        if (!plannedId) this.nextEvent.update(e => ({ ...e, flyerUrl }));
+      })
+    );
+  }
+
+  // ─── EVENTI IN PROGRAMMAZIONE (solo dashboard) ───
+
+  loadPlannedEvents(): Observable<NextEvent[]> {
+    return this.http.get<NextEvent[]>(`${this.apiUrl}/planned-events.php`).pipe(
+      tap(events => this.plannedEvents.set(events))
+    );
+  }
+
+  // id vuoto = nuovo evento; la risposta contiene l'id salvato
+  savePlannedEvent(event: NextEvent): Observable<{ id: string }> {
+    return this.http.post<{ id: string }>(`${this.apiUrl}/planned-events.php`, event);
+  }
+
+  deletePlannedEvent(id: string): Observable<any> {
+    return this.http.delete(`${this.apiUrl}/planned-events.php?id=${id}`);
+  }
+
+  // diventa il prossimo evento del sito; quello attuale, se c'è, torna in programmazione
+  promotePlannedEvent(id: string): Observable<any> {
+    return this.http.post(`${this.apiUrl}/planned-events.php?promote=${id}`, {}).pipe(
+      switchMap(() => this.loadNextEvent().pipe(defaultIfEmpty(null)))
     );
   }
 

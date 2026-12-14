@@ -48,7 +48,18 @@
   </aside>
 
   <main class="flex-1 p-12 overflow-y-auto pb-24 md:pb-12">
-    <app-dashboard-evento [class.hidden]="activeTab() !== 'evento'" />
+    <app-dashboard-evento
+      #evento
+      [class.hidden]="activeTab() !== 'evento' || planning()"
+      (openPlanner)="planning.set(true)"
+    />
+    @if (planning()) {
+      <app-dashboard-programmazione
+        [class.hidden]="activeTab() !== 'evento'"
+        (closed)="planning.set(false)"
+        (promoted)="evento.reload()"
+      />
+    }
     <app-dashboard-archivio [class.hidden]="activeTab() !== 'archivio'" />
     <app-dashboard-foto [class.hidden]="activeTab() !== 'foto'" />
   </main>

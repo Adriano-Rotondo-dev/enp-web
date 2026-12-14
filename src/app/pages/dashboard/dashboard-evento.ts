@@ -1,7 +1,7 @@
-import { Component, OnDestroy, OnInit, inject, signal } from '@angular/core';
+import { Component, OnDestroy, OnInit, computed, inject, input, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { of } from 'rxjs';
-import { switchMap } from 'rxjs/operators';
+import { Observable, of } from 'rxjs';
+import { switchMap, tap } from 'rxjs/operators';
 import { EventService } from '../../services/event.service';
 import { ToastService } from '../../services/toast.service';
 import { NextEvent } from '../../models/event.model';
@@ -10,7 +10,8 @@ import { EventViewComponent } from '../../components/event-view/event-view';
 
 const LINEUP_ROWS = 4;
 
-// Scheda 01 della dashboard: modifica del prossimo evento, con anteprima dal vivo della pagina Next Night
+// Scheda 01 della dashboard: modifica del prossimo evento, con anteprima dal vivo della pagina Next Night.
+// Con [planned] lo stesso modulo modifica un evento in programmazione (id vuoto = nuovo)
 @Component({
   selector: 'app-dashboard-evento',
   standalone: true,
@@ -20,6 +21,14 @@ const LINEUP_ROWS = 4;
 export class DashboardEventoComponent implements OnInit, OnDestroy {
   private eventService = inject(EventService);
   private toast = inject(ToastService);
+
+  planned = input<NextEvent | null>(null);
+  openPlanner = output<void>();
+  closed = output<void>();
+  saved = output<void>();
+  // i due moduli possono stare insieme nella pagina: id diversi per le etichette
+  idPrefix = computed(() => this.planned() ? 'planned-' : 'event-');
+  saveLabel = computed(() => this.planned() ? 'SALVA_IN_PROGRAMMAZIONE' : 'UPDATE_STAGE_INFO');
 
   isSaving = signal(false);
   // tipologie di Archive Manager (caricate dalla cornice della dashboard)
@@ -34,6 +43,11 @@ export class DashboardEventoComponent implements OnInit, OnDestroy {
   flyerPreview = signal<string | null>(null);
 
   ngOnInit() {
+    const planned = this.planned();
+    if (planned) {
+      this.fillForm(planned);
+      return;
+    }
     this.eventService.loadNextEvent().subscribe({
       next: event => this.fillForm(event),
       complete: () => {
@@ -42,6 +56,12 @@ export class DashboardEventoComponent implements OnInit, OnDestroy {
         }
       }
     });
+  }
+
+  // un evento in programmazione è diventato il prossimo: il modulo riparte da quello
+  reload() {
+    this.resetFlyer();
+    this.fillForm(this.eventService.nextEvent());
   }
 
   private fillForm(event: NextEvent) {
@@ -85,15 +105,26 @@ export class DashboardEventoComponent implements OnInit, OnDestroy {
   saveCurrentEvent() {
     this.isSaving.set(true);
     const flyerChange = this.flyerFile ?? (this.removeFlyer ? null : undefined);
-    this.eventService.updateNextEvent(structuredClone(this.editableEvent())).pipe(
+    const event = structuredClone(this.editableEvent());
+    const isPlanned = !!this.planned();
+    const save: Observable<{ id?: string }> = isPlanned
+      ? this.eventService.savePlannedEvent(event).pipe(
+          // se poi il flyer non si carica, il nuovo tentativo modifica questo evento e non ne crea un altro
+          tap(({ id }) => this.editableEvent.update(e => ({ ...e, id })))
+        )
+      : this.eventService.updateNextEvent(event);
+    save.pipe(
       // il flyer si carica (o si toglie) solo dopo che l'evento è stato salvato
-      switchMap(() => flyerChange === undefined ? of(null) : this.eventService.updateEventFlyer(flyerChange))
+      switchMap(({ id }) => flyerChange === undefined
+        ? of(null)
+        : this.eventService.updateEventFlyer(flyerChange, isPlanned ? id : undefined))
     ).subscribe({
       next: (flyer) => {
         if (flyer) this.editableEvent.update(e => ({ ...e, flyerUrl: flyer.flyerUrl }));
         this.resetFlyer();
-        this.toast.success('Evento aggiornato');
+        this.toast.success(isPlanned ? 'Salvato in programmazione' : 'Evento aggiornato');
         this.isSaving.set(false);
+        if (isPlanned) this.saved.emit();
       },
       error: (err) => {
         // il backend spiega cosa manca (es. "Campo obbligatorio mancante: title")

@@ -1,0 +1,88 @@
+@if (editing(); as event) {
+  <app-dashboard-evento [planned]="event" (closed)="editing.set(null)" (saved)="onSaved()" />
+} @else {
+  <div class="max-w-7xl animate-in fade-in slide-in-from-bottom-4 duration-500">
+    <header class="mb-10 border-b-4 border-white pb-4 pt-6">
+      <h1 class="text-3xl md:text-5xl font-black uppercase italic tracking-tighter leading-none">
+        Event_Planner
+      </h1>
+      <p class="text-gray-500 text-xs mt-4 uppercase font-bold tracking-widest">
+        // Programmazione eventi, visibile solo in dashboard
+      </p>
+      <div class="mt-6 flex flex-wrap items-center gap-x-6 gap-y-3">
+        <button
+          type="button"
+          (click)="closed.emit()"
+          class="border-2 border-white/40 text-white px-5 py-2 text-xs font-black uppercase tracking-widest hover:bg-white hover:text-black transition-all"
+        >
+          [ Torna a Prossimo Evento ]
+        </button>
+        @if (status() === 'ready') {
+          @if (events().length < max) {
+            <button
+              type="button"
+              (click)="newEvent()"
+              class="border-2 border-purple-600 bg-purple-600 text-white px-5 py-2 text-xs font-black uppercase tracking-widest hover:bg-white hover:text-black transition-all"
+            >
+              [ + Nuovo evento ]
+            </button>
+          }
+          <p class="text-[11px] text-gray-400">
+            {{ events().length }}/{{ max }} eventi{{ events().length >= max ? ', limite raggiunto' : '' }}
+          </p>
+        }
+      </div>
+    </header>
+
+    @if (status() === 'loading') {
+      <app-loader size="sm" label="Caricamento programmazione" />
+    } @else if (status() === 'unavailable') {
+      <button type="button" (click)="load()" class="text-xs font-black uppercase text-gray-400 hover:text-white">
+        [ Riprova a caricare ]
+      </button>
+    } @else {
+      <ul class="relative space-y-3">
+        @if (busy()) {
+          <app-loader overlay size="sm" label="Attendi" />
+        }
+        @for (event of events(); track event.id) {
+          <li class="flex flex-wrap items-center justify-between gap-4 border border-white/10 p-4 hover:border-white/30 transition-all">
+            <div class="flex items-center gap-4 min-w-0">
+              @if (event.flyerUrl) {
+                <img [src]="event.flyerUrl" alt="" class="w-12 aspect-3/4 object-cover border border-white/10 shrink-0" />
+              }
+              <div class="min-w-0">
+                <p class="text-purple-500 font-black text-[10px] uppercase tracking-widest">
+                  {{ event.date ? (event.date | date: 'dd.MM.yyyy') : 'Data da definire' }}
+                  @if (typeLabel(event); as label) { · {{ label }} }
+                </p>
+                <p class="text-white font-black uppercase text-sm mt-1 break-words">{{ event.title || 'Senza titolo' }}</p>
+                @if (missing(event); as fields) {
+                  <p class="text-[10px] text-yellow-500/80 mt-1">Manca: {{ fields }}</p>
+                }
+              </div>
+            </div>
+            <div class="flex flex-wrap items-center gap-x-5 gap-y-3">
+              <button
+                type="button"
+                (click)="promote(event)"
+                [disabled]="busy()"
+                class="border-2 border-purple-600 text-white px-4 py-2 text-[10px] font-black uppercase tracking-widest hover:bg-purple-600 transition-all disabled:opacity-50"
+              >
+                Rendi Prossimo Evento
+              </button>
+              <button type="button" (click)="editing.set(event)" class="text-[10px] font-black uppercase text-gray-400 hover:text-white">
+                [ EDIT ]
+              </button>
+              <button type="button" (click)="remove(event)" [disabled]="busy()" class="text-[10px] font-black uppercase text-red-500 hover:text-white">
+                [ DELETE ]
+              </button>
+            </div>
+          </li>
+        } @empty {
+          <li class="text-xs text-gray-500">Nessun evento in programmazione.</li>
+        }
+      </ul>
+    }
+  </div>
+}
