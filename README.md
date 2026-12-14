@@ -23,6 +23,8 @@ src/app/
 │   ├── contacts/           # Pagina contatti — socials, business & booking, FAQ
 │   ├── footer/             # Footer globale
 │   ├── home/               # Home page con countdown e carousel
+│   ├── event-view/         # Vista del prossimo evento: pagina Next Night e anteprima in dashboard
+│   ├── instagram-icon/     # Icona Instagram riusata nelle pagine
 │   ├── loader/             # Loader "Amp Pulse" (pagine, immagini, salvataggi)
 │   ├── navbar/             # Navbar globale
 │   ├── not-found/          # Pagina 404
@@ -37,7 +39,8 @@ src/app/
 │   ├── archivio-foto/      # Pagina pubblica galleria foto con filtri e lightbox
 │   ├── chi-siamo/          # Pagina crew
 │   ├── dashboard/          # Pannello admin (lazy loaded, auth guard): cornice + una scheda per file
-│   │                       #   dashboard-evento / dashboard-archivio / dashboard-foto
+│   │                       #   dashboard-evento / dashboard-programmazione / dashboard-archivio / dashboard-foto
+│   │                       #   dashboard-header (titolo e azioni) e archive-form (modulo serata) sono condivisi
 │   ├── privacy-policy/     # Pagina /legal
 │   └── prossimo-evento/    # Pagina dettaglio prossimo evento
 ├── services/
@@ -45,7 +48,8 @@ src/app/
 │   ├── event.service.ts    # Tutti i dati dell'app (segnali centrali)
 │   └── toast.service.ts    # Gestione notifiche toast
 └── utils/
-    └── photo-filename.ts   # Regole del nome file PREFISSO-GGMMAAAA-NNN (identiche al backend)
+    ├── photo-filename.ts   # Regole del nome file PREFISSO-GGMMAAAA-NNN (identiche al backend)
+    └── thumbnail.ts        # Miniatura JPG creata nel browser prima del caricamento
 ```
 
 ---
@@ -101,7 +105,7 @@ export const environment = {
 | `/404` | NotFoundComponent | — |
 | `/**` | redirect → `/404` | — |
 
-La dashboard è lazy loaded con `loadComponent`.
+La dashboard è lazy loaded con `loadComponent`. Ogni route ha il suo `title`; quelle con `data: { noindex: true }` (staff, privacy, 404) non vengono indicizzate.
 
 ---
 
@@ -111,43 +115,53 @@ La dashboard è lazy loaded con `loadComponent`.
 interface NextEvent {
   id: string;
   title: string;
-  date: string;          // ISO: YYYY-MM-DDTHH:mm:ss
-  time: string;
-  location: string;
+  date: string;                 // ISO: YYYY-MM-DDTHH:mm:ss
+  time: string;                 // facoltativo
+  location: string;             // facoltativa
   address: string;
+  mapsUrl?: string | null;      // Link location (Instagram o Maps)
   description: string;
-  price?: number;
+  price?: number;               // 0 = box Ticket nascosto
+  flyerUrl?: string | null;
+  eventTypeId?: number | null;  // Tipologia, solo uso interno
   lineup: Lineup[];
 }
 
-interface Lineup {
+interface Lineup {              // Tutti i campi sono facoltativi
   time: string;
   act: string;
+  note?: string | null;
 }
 
 interface ArchiveEvent {
   id: number;
   vol: string;
   name: string;
-  date: string;
+  date: string;                 // Data mostrata, es. "8 MAG"
+  eventDay?: string | null;     // Data vera, YYYY-MM-DD
+  eventTypeId?: number | null;
   description: string;
   posterUrl: string;
-  spotifyUrl?: string;    // Link playlist Spotify — opzionale
-  liveMusicUrl?: string;  // Link Instagram feat/live — opzionale
+  spotifyUrl?: string;
+  liveMusicUrl?: string;
 }
 
 interface EnpPhoto {
   id: number;
   url: string;
-  title: string;
-  tag: string;
-  eventDate?: string;
+  thumbUrl?: string;            // Miniatura; la foto intera se manca
+  title?: string | null;
+  tag?: string | null;
   author?: string;
   archiveEventId?: number | null;  // FK verso archive_events
-  eventVol?: string;               // Popolato dalla JOIN in get.php
-  eventName?: string;              // Popolato dalla JOIN in get.php
+  eventTypeId?: number | null;     // Dal prefisso del nome file
+  eventDay?: string | null;        // Dalla data del nome file
+  sequence?: number | null;
+  originalName?: string | null;
 }
 ```
+
+L'elenco completo, con `EventType` e i tipi del caricamento foto, è in `src/app/models/event.model.ts`.
 
 ---
 
@@ -156,11 +170,15 @@ interface EnpPhoto {
 ### `HomeComponent`
 Pagina principale. Mostra countdown al prossimo evento, carousel foto e link alle sezioni. Mentre l'evento si carica compare il loader piccolo.
 
+Il countdown arriva all'orario di inizio (a mezzanotte se l'orario manca). Location e descrizione vuote non compaiono. Senza un evento in programma si legge "Stay tuned".
+
 ### `ProssimoEventoComponent`
-Dettaglio del prossimo evento: titolo, data, orario, location, lineup. Una riga di lineup si vede solo se ha orario **e** nome (stessa regola del backend); senza righe valide compare il riquadro **"// TBA_ Lineup in arrivo"**. Il bottone Google Maps genera il link da `location` e `address` (`https://www.google.com/maps/search/?api=1&query=`).
+Dettaglio del prossimo evento: titolo, flyer, data, orario, location, ticket, lineup e descrizione. I campi facoltativi vuoti non compaiono; senza righe di lineup si legge "Line up in arrivo". Il box Location apre `mapsUrl` o, se manca, la ricerca su Google Maps.
+
+La vista è `EventViewComponent` (`app-event-view`), la stessa usata dalla dashboard per l'anteprima dal vivo.
 
 ### `ArchivioEventiComponent`
-Lista di tutte le serate passate in ordine cronologico inverso. Sopra ogni poster resta il loader finché l'immagine non è arrivata. Per ogni evento mostra tre bottoni condizionali:
+Lista di tutte le serate passate, dalla più recente; quelle senza "Data Serata" stanno in fondo. Sopra ogni poster resta il loader finché l'immagine non è arrivata. Per ogni evento mostra tre bottoni condizionali:
 - **Gallery** — sempre visibile, naviga a `/archivio-foto?eventId={id}`
 - **Setlist** — visibile solo se `spotifyUrl` è presente, apre Spotify in nuova tab
 - **Live Music** — visibile solo se `liveMusicUrl` è presente, apre Instagram in nuova tab
@@ -175,7 +193,8 @@ Galleria foto con filtri, blocchi "Mostra altre" e lightbox.
 **Caricamento:** 48 foto per volta (`PHOTO_PAGE_SIZE` in `utils/photo-filename.ts`) con il pulsante "[ Mostra altre — X di N ]"; cambiando filtro si riparte dal primo blocco. Sopra ogni foto resta il loader finché l'immagine non è arrivata.
 
 **Lightbox:**
-- Click su una foto apre il lightbox a tutto schermo, con nome del fotografo se presente
+- `<dialog>` nativo: si apre con click o Invio, frecce per scorrere, Esc o click fuori per chiudere
+- Mostra la foto intera e il nome del fotografo, se presente; la griglia usa invece le miniature (`thumbUrl`)
 - Navigazione prev/next in cerchio tra le foto filtrate
 - Pulsante di download: `photos/download.php` restituisce un JPG con nome casuale (il backend converte WebP/PNG una sola volta e poi riusa la copia)
 
@@ -213,9 +232,19 @@ Accessibile solo dopo login su `/backstage`. Il path della dashboard è offuscat
 Durante un salvataggio, solo il riquadro interessato viene coperto da `<app-loader overlay>` con "// Salvataggio"; alla risposta il velo sparisce e il dato aggiornato è già visibile. Il caricamento delle foto a lotti usa invece la sua barra di avanzamento.
 
 ### `[01] Prossimo Evento` (`dashboard-evento`)
-Modifica titolo, data, orario, location, indirizzo, lineup e descrizione. Il modulo lavora su una copia: le modifiche arrivano al sito solo dopo il salvataggio. Se l'evento non si carica, il modulo resta vuoto e compare un avviso. La lineup offre sempre almeno 4 righe: lasciandole vuote, sul sito compare "Lineup in arrivo".
+Titolo, tipologia, data, orario, ticket, location con link, flyer (max 5 MB), lineup con note e descrizione. A lato c'è l'anteprima dal vivo della pagina Next Night. Per salvare servono solo titolo e data, che non può essere già passata.
+
+- Il modulo lavora su una copia: il sito cambia solo dopo `UPDATE_STAGE_INFO`.
+- **Svuota info** toglie l'evento dal sito.
+- **A serata conclusa** (dalle 6:00 del giorno dopo) il backend sposta da solo l'evento in Past Nights, alla prima visita, con il volume successivo e il flyer come poster.
+
+### Programmazione eventi (`dashboard-programmazione`)
+Si apre dalla scheda 01. Contiene fino a 10 serate in preparazione, visibili solo in dashboard e senza campi obbligatori. Usa lo stesso modulo del Prossimo Evento.
+
+**Rendi Prossimo Evento** pubblica subito la serata (servono titolo e data); se sul sito c'è già un evento in programma, quello torna in programmazione.
 
 ### `[02] Gestione Archivio` (`dashboard-archivio`)
+- Le serate concluse arrivano da sole; "Aggiungi manualmente" apre il modulo per quelle mancanti. Se il volume è vuoto si usa il successivo.
 - Serate: volume, nome, tipologia, data vera, data mostrata, descrizione, poster (max 5 MB), Spotify e Live Music in modifica.
 - Salvando una serata, le foto con stessa tipologia e stessa data si collegano da sole.
 - Riquadro **Tipologie evento**: aggiunta, rinomina, eliminazione (solo se non in uso).
@@ -223,6 +252,7 @@ Modifica titolo, data, orario, location, indirizzo, lineup e descrizione. Il mod
 ### `[03] Archivio Foto` (`dashboard-foto`)
 - "Carica file" e "Carica cartella", con anteprima: conforme, già caricata, oltre 5 MB, serata collegata.
 - Invio un file alla volta con barra di avanzamento, STOP e riepilogo.
+- Per ogni foto il browser crea una miniatura JPG (lato lungo 1000 px) e la invia insieme all'originale.
 - Gestione: schede Tutte / Foto non collegate, filtri Tipologia/Serata/Data, blocchi da 48, modifica ed eliminazione.
 
 ---
@@ -232,7 +262,7 @@ Modifica titolo, data, orario, location, indirizzo, lineup e descrizione. Il mod
 ### `EventService`
 Unica sorgente di verità per tutti i dati dell'app. Espone segnali centrali:
 
-`nextEvent`, `archiveEvents`, `photos`, `eventTypes`, con lo stato di caricamento in `nextEventStatus`, `archiveStatus` e `photosStatus` (`loading` / `ready` / `unavailable`).
+`nextEvent`, `plannedEvents`, `archiveEvents`, `photos`, `eventTypes`, con lo stato di caricamento in `nextEventStatus`, `archiveStatus` e `photosStatus` (`loading` / `ready` / `unavailable`).
 
 Tutti i componenti leggono da questi segnali. Non ci sono dati finti: se il backend non risponde, le pagine mostrano "Stay Tuned" o "momentaneamente non disponibile".
 
@@ -242,12 +272,15 @@ Metodi principali:
 |--------|-------------|
 | `loadNextEvent()` | Carica prossimo evento |
 | `updateNextEvent()` | Aggiorna evento e lineup |
+| `loadPlannedEvents()` | Carica gli eventi in programmazione |
+| `promotePlannedEvent()` | Rende Prossimo Evento una serata programmata |
+| `deletePlannedEvent()` | Elimina una serata programmata |
 | `loadArchiveEvents()` | Carica storico serate |
 | `addToArchive()` | Aggiunge serata con upload poster |
 | `updateArchiveEvent()` | Aggiorna serata inclusi spotifyUrl e liveMusicUrl |
 | `deleteArchiveEvent()` | Elimina serata |
 | `loadPhotos()` | Carica foto con JOIN archive_events |
-| `uploadPhoto()` | Carica foto con archive_event_id |
+| `uploadPhoto()` | Carica foto e miniatura |
 | `updatePhoto()` | Aggiorna metadati + archive_event_id |
 | `deletePhoto()` | Elimina foto |
 
@@ -265,6 +298,7 @@ Notifiche globali in sostituzione degli `alert()` nativi. Toast bottom-right con
 this.toast.success('Operazione completata');
 this.toast.error('Qualcosa è andato storto');
 this.toast.info('Messaggio informativo');
+this.toast.apiError(err, 'Salvataggio non riuscito'); // usa il messaggio del backend, se c'è
 ```
 
 ---
@@ -291,6 +325,8 @@ L'output viene generato in `dist/enp-web/browser`, che Vercel pubblica come sito
 - `angular.json` → `optimization.styles.inlineCritical: false`: il CSS (circa 9 KB compressi) si carica prima di disegnare la pagina, invece che in modo asincrono.
 - `src/index.html` contiene dentro `<app-root>` un loader con stile incorporato, visibile prima di CSS e JavaScript; Angular lo sostituisce quando la pagina è pronta.
 - Il font del logo (`public/fonts/AnotherDangerSlanted.otf`) e l'icona del loader sono precaricati con `<link rel="preload">`.
+
+**Link condivisi:** `public/og-image.jpg` (1200×630) è l'anteprima sui social, uguale per tutte le pagine: WhatsApp e simili leggono solo `index.html`, senza eseguire JavaScript.
 
 **Dominio:** il dominio primario è `emonightpalermo.it`; `www.emonightpalermo.it` fa redirect 308 verso di esso (impostato in Vercel → Domains, non in `vercel.json`). Canonical, `og:url` e sitemap usano l'apex.
 
