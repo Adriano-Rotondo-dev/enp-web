@@ -10,7 +10,7 @@
     </p>
   </div>
 
-  @if (status() === 'loading') {
+  @if (loading()) {
     <div class="max-w-7xl mx-auto py-16 border border-white/10">
       <app-loader label="Caricamento galleria" />
     </div>
@@ -23,108 +23,36 @@
         // Riprova tra qualche minuto
       </p>
     </div>
+  } @else if (albumId() === null) {
+    <!-- ELENCO DEGLI ALBUM: uno per serata, dalla più recente -->
+    <div class="max-w-7xl mx-auto grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8">
+      @for (item of albums(); track item.event.id) {
+        <app-album-card [album]="item" [eager]="$first" />
+      } @empty {
+        <p class="col-span-full py-24 text-center border border-white/5 text-gray-600 text-[10px] uppercase tracking-[0.4em] font-black">
+          // Le foto delle serate sono in arrivo
+        </p>
+      }
+    </div>
   } @else {
-    <!-- FILTRI -->
+    <!-- ALBUM APERTO -->
     <div class="max-w-7xl mx-auto mb-12">
-      <div
-        class="flex flex-col sm:flex-row gap-4 items-start sm:items-end border border-white/10 p-6 bg-white/2"
+      <a
+        routerLink="/archivio-foto"
+        class="text-[10px] font-black uppercase tracking-widest text-gray-400 hover:text-white transition-colors"
       >
-        <!-- Label sezione -->
-        <div class="hidden sm:block">
-          <p class="text-[10px] uppercase tracking-[0.4em] text-gray-600 font-black mb-1">
-            // Filter_
-          </p>
-          <div class="w-px h-10 bg-white/10 mx-auto"></div>
-        </div>
-
-        <!-- Select Night (VOL) -->
-        <div class="flex flex-col gap-1 flex-1 min-w-45">
-          <label for="filter-night" class="text-[10px] uppercase tracking-widest text-gray-600 font-black">Night</label>
-          <div class="relative">
-            <select
-              id="filter-night"
-              [value]="activeEventId() ?? ''"
-              (change)="setEventFilter($any($event.target).value ? +$any($event.target).value : null)"
-              class="w-full appearance-none bg-black border border-white/20 text-white font-black uppercase text-xs tracking-widest px-4 py-3 pr-10 outline-none focus:border-purple-600 transition-colors cursor-pointer"
-            >
-              <option value="" class="bg-black text-gray-400">— All nights —</option>
-              @for (event of archiveEvents(); track event.id) {
-                <option [value]="event.id" class="bg-black text-white">
-                  {{ event.vol }} — {{ event.name }}
-                </option>
-              }
-            </select>
-            <!-- Freccia custom -->
-            <span
-              class="absolute right-3 top-1/2 -translate-y-1/2 text-purple-600 font-black pointer-events-none text-xs"
-              >▼</span
-            >
-          </div>
-        </div>
-
-        <!-- Separatore verticale -->
-        <div class="hidden sm:block w-px h-12 bg-white/10 self-end mb-px"></div>
-
-        <!-- Select Tipologia -->
-        <div class="flex flex-col gap-1 flex-1 min-w-45">
-          <label for="filter-type" class="text-[10px] uppercase tracking-widest text-gray-600 font-black">Tipologia</label>
-          <div class="relative">
-            <select
-              id="filter-type"
-              [value]="activeType() ?? ''"
-              (change)="setTypeFilter($any($event.target).value || null)"
-              class="w-full appearance-none bg-black border border-white/20 text-white font-black uppercase text-xs tracking-widest px-4 py-3 pr-10 outline-none focus:border-purple-600 transition-colors cursor-pointer"
-            >
-              <option value="" class="bg-black text-gray-400">— All types —</option>
-              @for (type of availableTypes(); track type.prefix) {
-                <option [value]="type.prefix" [selected]="type.prefix === activeType()" class="bg-black text-white">{{ type.label }}</option>
-              }
-            </select>
-            <span
-              class="absolute right-3 top-1/2 -translate-y-1/2 text-purple-600 font-black pointer-events-none text-xs"
-              >▼</span
-            >
-          </div>
-        </div>
-
-        <!-- Reset + Contatore -->
-        <div class="flex flex-col gap-1 items-start sm:items-end self-end">
-          @if (activeEventId() !== null || activeType() !== null) {
-            <button
-              (click)="resetFilters()"
-              class="text-[10px] font-black uppercase tracking-widest text-red-500 hover:text-white transition-colors"
-            >
-              [ RESET ]
-            </button>
-          }
-          <p
-            class="text-[10px] uppercase tracking-widest font-black"
-            [class.text-gray-600]="photos().length > 0"
-            [class.text-red-500]="photos().length === 0"
-          >
-            {{ photos().length }}_foto
-          </p>
-        </div>
-      </div>
-
-      <!-- Indicatore filtro attivo -->
-      @if (activeEventId() !== null || activeType() !== null) {
-        <div class="flex gap-2 mt-3 flex-wrap">
-          @if (activeEventId() !== null) {
-            <span
-              class="text-[10px] font-black uppercase tracking-widest bg-purple-600/20 border border-purple-600/40 text-purple-400 px-3 py-1"
-            >
-              Night: {{ activeEventLabel() }}
-            </span>
-          }
-          @if (activeType() !== null) {
-            <span
-              class="text-[10px] font-black uppercase tracking-widest bg-white/5 border border-white/20 text-gray-400 px-3 py-1"
-            >
-              Tipologia: {{ activeTypeLabel() }}
-            </span>
-          }
-        </div>
+        ← Tutti gli album
+      </a>
+      @if (album(); as current) {
+        <span class="block w-fit mt-8 bg-purple-500 text-white font-black px-3 py-1 text-sm">
+          {{ current.event.vol }}
+        </span>
+        <h2 class="text-4xl md:text-6xl font-black text-white uppercase italic tracking-tighter leading-none mt-4 break-words">
+          {{ current.event.name }}
+        </h2>
+        <p class="text-purple-500 text-xs font-black uppercase tracking-[0.2em] mt-4">
+          {{ albumDate(current.event) }} · {{ current.photos.length }} foto
+        </p>
       }
     </div>
 
@@ -178,13 +106,9 @@
       }
 
       @if (photos().length === 0) {
-        <div class="col-span-3 py-24 text-center border border-white/5">
+        <div class="col-span-full py-24 text-center border border-white/5">
           <p class="text-gray-600 text-[10px] uppercase tracking-[0.4em] font-black">
-            @if (activeType() !== null && activeEventId() === null) {
-              // Ancora nessuna foto per {{ activeTypeLabel() }}
-            } @else {
-              // No_Results_Found
-            }
+            {{ album() ? '// Foto in arrivo' : '// Album non trovato' }}
           </p>
         </div>
       }

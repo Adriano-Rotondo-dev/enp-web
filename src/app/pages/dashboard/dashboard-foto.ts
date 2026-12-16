@@ -1,4 +1,5 @@
 import { Component, inject, signal, computed } from '@angular/core';
+import { EMPTY, catchError, concatMap, defer, from, tap } from 'rxjs';
 import { FormsModule } from '@angular/forms';
 import { EventService } from '../../services/event.service';
 import { ToastService } from '../../services/toast.service';
@@ -7,6 +8,7 @@ import {
   PHOTO_PAGE_SIZE, ParsedPhotoName, findArchiveMatch, formatDay, hasPhotoExtension, parsePhotoFileName, photoBaseName,
   photoDisplayTitle
 } from '../../utils/photo-filename';
+import { albumDate, photoAlbums } from '../../utils/albums';
 import { LoaderComponent } from '../../components/loader/loader';
 import { DashboardHeaderComponent } from './dashboard-header';
 
@@ -113,22 +115,27 @@ export class DashboardFotoComponent {
   });
 
   // --- Gestione ---
-  photoView = signal<'tutte' | 'non-collegate'>('tutte');
+  // album aperto: id della serata, le foto senza serata o tutte (con i filtri); null = griglia degli album
+  openAlbum = signal<number | 'non-collegate' | 'tutte' | null>(null);
+  albums = computed(() => photoAlbums(this.archiveEvents(), this.photos()));
+  openEvent = computed(() => this.archiveEvents().find(e => e.id === this.openAlbum()) ?? null);
+  albumDate = albumDate;
   filterTypeId = signal<number | null>(null);
-  filterEventId = signal<number | null>(null);
   filterDay = signal('');
   visibleCount = signal(PHOTO_PAGE_SIZE);
   editingPhoto = signal<EnpPhoto | null>(null);
 
   unlinkedCount = computed(() => this.photos().filter(p => p.archiveEventId == null).length);
 
+  // foto dell'album aperto; tipologia e data filtrano solo in "Tutte le foto"
   filteredPhotos = computed(() => {
+    const album = this.openAlbum();
+    if (album === null) return [];
+    if (album === 'non-collegate') return this.photos().filter(p => p.archiveEventId == null);
+    if (album !== 'tutte') return this.photos().filter(p => p.archiveEventId === album);
     let list = this.photos();
-    if (this.photoView() === 'non-collegate') list = list.filter(p => p.archiveEventId == null);
     const typeId = this.filterTypeId();
     if (typeId != null) list = list.filter(p => p.eventTypeId === typeId);
-    const eventId = this.filterEventId();
-    if (eventId != null) list = list.filter(p => p.archiveEventId === eventId);
     const day = this.filterDay();
     if (day) list = list.filter(p => p.eventDay === day);
     return list;
@@ -137,7 +144,7 @@ export class DashboardFotoComponent {
   visiblePhotos = computed(() => this.filteredPhotos().slice(0, this.visibleCount()));
 
   hasPhotoFilters = computed(() =>
-    this.filterTypeId() != null || this.filterEventId() != null || !!this.filterDay()
+    this.filterTypeId() != null || !!this.filterDay()
   );
 
   // --- CARICAMENTO ---
@@ -217,23 +224,84 @@ export class DashboardFotoComponent {
 
   // --- GESTIONE ---
 
-  setPhotoView(view: 'tutte' | 'non-collegate') {
-    this.photoView.set(view);
-    this.visibleCount.set(PHOTO_PAGE_SIZE);
+  openPhotoAlbum(album: number | 'non-collegate' | 'tutte' | null) {
+    this.openAlbum.set(album);
+    this.editingPhoto.set(null);
+    this.resetPhotoFilters();
   }
 
-  setPhotoFilter(kind: 'type' | 'event' | 'day', value: any) {
+  setPhotoFilter(kind: 'type' | 'day', value: any) {
     if (kind === 'type') this.filterTypeId.set(value ?? null);
-    if (kind === 'event') this.filterEventId.set(value ?? null);
     if (kind === 'day') this.filterDay.set(value ?? '');
     this.visibleCount.set(PHOTO_PAGE_SIZE);
+    this.selected.set(new Set()); // niente foto selezionate rimaste nascoste dal filtro
   }
 
   resetPhotoFilters() {
     this.filterTypeId.set(null);
-    this.filterEventId.set(null);
     this.filterDay.set('');
     this.visibleCount.set(PHOTO_PAGE_SIZE);
+    this.selected.set(new Set());
+  }
+
+  // --- SELEZIONE ---
+  selected = signal(new Set<number>());
+  // "Seleziona tutto" prende tutte le foto dell'album, anche quelle non ancora mostrate
+  allSelected = computed(() => {
+    const list = this.filteredPhotos();
+    return list.length > 0 && list.every(p => this.selected().has(p.id));
+  });
+  deleting = signal<{ done: number; total: number } | null>(null);
+  private stopDeleting = false;
+
+  toggleSelected(id: number) {
+    this.selected.update(ids => {
+      const next = new Set(ids);
+      if (!next.delete(id)) next.add(id);
+      return next;
+    });
+  }
+
+  clearSelection() {
+    this.selected.set(new Set());
+  }
+
+  toggleSelectAll() {
+    this.selected.set(this.allSelected() ? new Set() : new Set(this.filteredPhotos().map(p => p.id)));
+  }
+
+  // una foto alla volta con l'eliminazione già esistente; al primo errore si ferma
+  deleteSelected() {
+    const ids = [...this.selected()];
+    if (!ids.length || this.deleting()) return;
+    if (!confirm(`Eliminare definitivamente ${ids.length} foto? Non si può annullare.`)) return;
+    this.stopDeleting = false;
+    this.deleting.set({ done: 0, total: ids.length });
+    let failed = false;
+    from(ids).pipe(
+      concatMap(id => defer(() => this.stopDeleting || failed ? EMPTY : this.eventService.deletePhoto(id)).pipe(
+        tap(() => {
+          this.deleting.update(d => d && { ...d, done: d.done + 1 });
+          this.selected.update(s => { const next = new Set(s); next.delete(id); return next; });
+        }),
+        catchError(err => {
+          failed = true;
+          this.toast.apiError(err, 'Eliminazione non riuscita');
+          return EMPTY;
+        })
+      ))
+    ).subscribe({
+      complete: () => {
+        const done = this.deleting()?.done ?? 0;
+        this.deleting.set(null);
+        if (!failed) this.toast.success(`${done} foto eliminate${this.stopDeleting ? ' (interrotto)' : ''}`);
+        this.eventService.loadEventTypes().subscribe(); // conteggi delle tipologie
+      }
+    });
+  }
+
+  stopDelete() {
+    this.stopDeleting = true;
   }
 
   showMorePhotos() {
@@ -291,7 +359,10 @@ export class DashboardFotoComponent {
   deletePhoto(id: number) {
     if (!confirm('Eliminare definitivamente questa foto?')) return;
     this.eventService.deletePhoto(id).subscribe({
-      next: () => this.eventService.loadEventTypes().subscribe(),
+      next: () => {
+        this.selected.update(s => { const next = new Set(s); next.delete(id); return next; });
+        this.eventService.loadEventTypes().subscribe();
+      },
       error: (err) => this.toast.apiError(err, 'Eliminazione non riuscita')
     });
   }

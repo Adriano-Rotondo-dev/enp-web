@@ -1,17 +1,23 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { ActivatedRoute, provideRouter } from '@angular/router';
+import { ActivatedRoute, Router, convertToParamMap, provideRouter } from '@angular/router';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { of } from 'rxjs';
 
 import { ArchivioFotoComponent } from './archivio-foto';
-import { EnpPhoto } from '../../models/event.model';
+import { ArchiveEvent, EnpPhoto } from '../../models/event.model';
 import { EventService } from '../../services/event.service';
 
 const PHOTOS: EnpPhoto[] = [
   { id: 1, url: 'a', title: '', tag: 'Crowd', eventTypeId: 1, eventTypePrefix: 'EMONIGHT', eventTypeLabel: 'Emo Night', eventDay: '2026-10-17', archiveEventId: 5 },
   { id: 2, url: 'b', title: 'Xmas', tag: '', eventTypeId: 2, eventTypePrefix: 'EMOXMAS', eventTypeLabel: 'Emo Xmas Night', eventDay: '2025-12-24', archiveEventId: 6 },
   { id: 3, url: 'c', title: null, tag: null, eventTypeId: null, eventTypePrefix: null, eventTypeLabel: null, eventDay: null, archiveEventId: null }
+];
+
+const EVENTS: ArchiveEvent[] = [
+  { id: 5, vol: 'VOL. 12', name: 'EMO NIGHT', date: '17 OTT', description: '', posterUrl: '', eventDay: '2026-10-17' },
+  { id: 6, vol: 'VOL. 7', name: 'XMAS NIGHT', date: '24 DIC', description: '', posterUrl: '', eventDay: '2025-12-24' },
+  { id: 7, vol: 'VOL. 6', name: 'SENZA FOTO', date: '1 OTT', description: '', posterUrl: '', eventDay: '2025-10-01' }
 ];
 
 // jsdom non ha i dialog modali
@@ -38,19 +44,62 @@ describe('ArchivioFotoComponent', () => {
     expect(component).toBeTruthy();
   });
 
-  it('mostra le foto a blocchi di 48 e riparte dal primo blocco cambiando filtro', () => {
-    component.allPhotos.set(Array.from({ length: 100 }, (_, i) => ({ id: i + 1, url: `u${i}`, eventTypePrefix: 'EMONIGHT' })));
+  it('mostra le foto dell\'album a blocchi di 48 e riparte dal primo blocco cambiando album', () => {
+    component.archiveEvents.set([EVENTS[0], EVENTS[1]]);
+    component.allPhotos.set(Array.from({ length: 100 }, (_, i) => ({ id: i + 1, url: `u${i}`, archiveEventId: i < 99 ? 5 : 6 })));
+    component.albumId.set(5);
     expect(component.visiblePhotos().length).toBe(48);
     component.showMorePhotos();
     component.showMorePhotos();
-    expect(component.visiblePhotos().length).toBe(100);
-    component.activeType.set('EMONIGHT');
+    expect(component.visiblePhotos().length).toBe(99);
+    component.albumId.set(6);
+    expect(component.visiblePhotos().length).toBe(1);
+    component.albumId.set(5);
     expect(component.visiblePhotos().length).toBe(48);
+  });
+
+  it('mostra solo le serate con foto, dalla più recente, e nasconde le foto senza serata', async () => {
+    const service = TestBed.inject(EventService);
+    service.photosStatus.set('ready');
+    service.archiveStatus.set('ready');
+    component.archiveEvents.set(EVENTS);
+    component.allPhotos.set(PHOTOS);
+    await fixture.whenStable();
+    expect(component.albums().map(a => a.event.id)).toEqual([5, 6]);
+    const el: HTMLElement = fixture.nativeElement;
+    const links = [...el.querySelectorAll('app-album-card a')];
+    expect(links.map(a => a.getAttribute('href'))).toEqual(['/archivio-foto/5', '/archivio-foto/6']);
+    expect(el.textContent).toContain('EMO NIGHT');
+    expect(el.textContent).toContain('17.10.2026');
+    expect(el.querySelector('select')).toBeNull(); // niente filtri sul sito
+  });
+
+  it('album aperto: titolo, data e foto della serata; album vuoto o inesistente', async () => {
+    const service = TestBed.inject(EventService);
+    service.photosStatus.set('ready');
+    service.archiveStatus.set('ready');
+    component.archiveEvents.set(EVENTS);
+    component.allPhotos.set(PHOTOS);
+    component.albumId.set(6);
+    await fixture.whenStable();
+    const el: HTMLElement = fixture.nativeElement;
+    expect(el.querySelector('h2')?.textContent).toContain('XMAS NIGHT');
+    expect(el.textContent).toContain('24.12.2025 · 1 foto');
+    expect(component.photos().map(p => p.id)).toEqual([2]);
+    component.albumId.set(7);
+    await fixture.whenStable();
+    expect(el.textContent).toContain('// Foto in arrivo');
+    component.albumId.set(99);
+    await fixture.whenStable();
+    expect(el.textContent).toContain('// Album non trovato');
   });
 
   it('sopra ogni foto resta il loader finché l\'immagine non è arrivata', async () => {
     TestBed.inject(EventService).photosStatus.set('ready');
-    component.allPhotos.set(PHOTOS.slice(0, 2));
+    TestBed.inject(EventService).archiveStatus.set('ready');
+    component.archiveEvents.set(EVENTS);
+    component.albumId.set(5);
+    component.allPhotos.set([PHOTOS[0], { ...PHOTOS[1], archiveEventId: 5 }]);
     fixture.detectChanges();
     await fixture.whenStable();
     const el: HTMLElement = fixture.nativeElement;
@@ -61,21 +110,26 @@ describe('ArchivioFotoComponent', () => {
     expect(el.querySelectorAll('app-loader').length).toBe(1);
   });
 
-  it('il lightbox scorre in cerchio e riparte dalla prima se la foto non è più in lista', () => {
-    component.allPhotos.set(PHOTOS);
+  it('il lightbox scorre in cerchio tra le foto dell\'album e riparte dalla prima se la foto non è più in lista', () => {
+    component.archiveEvents.set(EVENTS);
+    component.allPhotos.set(PHOTOS.map(p => ({ ...p, archiveEventId: 5 })));
+    component.albumId.set(5);
     component.openPhoto(PHOTOS[2]);
     component.nextPhoto();
     expect(component.selectedPhoto()?.id).toBe(1);
     component.prevPhoto();
     expect(component.selectedPhoto()?.id).toBe(3);
-    component.setTypeFilter('EMOXMAS');
+    component.allPhotos.set(PHOTOS);
     component.nextPhoto();
-    expect(component.selectedPhoto()?.id).toBe(2);
+    expect(component.selectedPhoto()?.id).toBe(1);
   });
 
   it('la griglia usa la miniatura, si apre con un pulsante e si scorre con le frecce', async () => {
     TestBed.inject(EventService).photosStatus.set('ready');
-    component.allPhotos.set([{ ...PHOTOS[0], thumbUrl: 'piccola' }, PHOTOS[1]]);
+    TestBed.inject(EventService).archiveStatus.set('ready');
+    component.archiveEvents.set(EVENTS);
+    component.albumId.set(5);
+    component.allPhotos.set([{ ...PHOTOS[0], thumbUrl: 'piccola' }, { ...PHOTOS[1], archiveEventId: 5 }]);
     await fixture.whenStable();
     const el: HTMLElement = fixture.nativeElement;
     expect([...el.querySelectorAll('img:not(app-loader img)')].map(i => i.getAttribute('src'))).toEqual(['piccola', 'b']);
@@ -97,36 +151,10 @@ describe('ArchivioFotoComponent', () => {
     expect(el.querySelector('dialog')).toBeNull();
   });
 
-  it('senza elenco tipologie usa quelle presenti nelle foto e filtra per tipologia', () => {
-    component.allPhotos.set(PHOTOS);
-    expect(component.availableTypes()).toEqual([
-      { prefix: 'EMONIGHT', label: 'Emo Night' },
-      { prefix: 'EMOXMAS', label: 'Emo Xmas Night' }
-    ]);
-    component.setTypeFilter('EMOXMAS');
-    expect(component.photos().map(p => p.id)).toEqual([2]);
-    expect(component.activeTypeLabel()).toBe('Emo Xmas Night');
-    component.resetFilters();
-    expect(component.photos().length).toBe(3);
-  });
-
-  it('mostra tutte le tipologie, anche quelle ancora senza foto', () => {
-    const http = TestBed.inject(HttpTestingController);
-    http.expectOne(r => r.url.endsWith('/event-types/get.php')).flush([
-      { id: 4, prefix: 'EMOMTV', label: 'Emo MTV Night', archiveCount: 0, photoCount: 0 },
-      { id: 1, prefix: 'EMONIGHT', label: 'Emo Night', archiveCount: 1, photoCount: 1 }
-    ]);
-    component.allPhotos.set(PHOTOS);
-    expect(component.availableTypes().map(t => t.prefix)).toEqual(['EMOMTV', 'EMONIGHT', 'EMOXMAS']);
-    // nessun filtro scelto: si vedono tutte le foto
-    expect(component.photos().length).toBe(3);
-    component.setTypeFilter('EMOMTV');
-    expect(component.photos()).toEqual([]);
-    expect(component.activeTypeLabel()).toBe('Emo MTV Night');
-  });
-
   it('nel lightbox mostra il pulsante per scaricare la foto', async () => {
+    component.archiveEvents.set(EVENTS);
     component.allPhotos.set(PHOTOS);
+    component.albumId.set(6);
     component.openPhoto(PHOTOS[1]);
     fixture.detectChanges();
     await fixture.whenStable();
@@ -135,47 +163,38 @@ describe('ArchivioFotoComponent', () => {
     expect(link?.getAttribute('href')).toMatch(/\/photos\/download\.php\?id=2$/);
   });
 
-  it('scegliendo una serata azzera la tipologia', () => {
-    component.allPhotos.set(PHOTOS);
-    component.setTypeFilter('EMONIGHT');
-    component.setEventFilter(5);
-    expect(component.activeType()).toBeNull();
-    expect(component.photos().map(p => p.id)).toEqual([1]);
-  });
-
   it('usa tipologia e data come titolo di ripiego', () => {
     expect(component.photoTitle(PHOTOS[0])).toBe('Emo Night 17.10.2026');
     expect(component.photoTitle(PHOTOS[1])).toBe('Xmas');
     expect(component.photoTitle(PHOTOS[2])).toBe('');
   });
-
-  it('mostra il filtro Tipologia al posto del Tag', async () => {
-    const http = TestBed.inject(HttpTestingController);
-    http.expectOne(r => r.url.endsWith('/photos/get.php')).flush(PHOTOS);
-    http.expectOne(r => r.url.endsWith('/archive-events/get.php')).flush([]);
-    fixture.detectChanges();
-    await fixture.whenStable();
-    const el: HTMLElement = fixture.nativeElement;
-    expect(el.querySelector('label[for="filter-type"]')?.textContent).toContain('Tipologia');
-    expect(el.textContent).not.toContain('All tags');
-    expect(el.textContent).toContain('Emo Night 17.10.2026');
-  });
 });
 
-describe('ArchivioFotoComponent - link con ?tipo=', () => {
-  it('applica il filtro tipologia dal query param', async () => {
+describe('ArchivioFotoComponent - vecchi link ?eventId=', () => {
+  it('porta all\'album della serata', async () => {
     await TestBed.configureTestingModule({
       imports: [ArchivioFotoComponent],
       providers: [
         provideRouter([]), provideHttpClient(), provideHttpClientTesting(),
-        { provide: ActivatedRoute, useValue: { queryParams: of({ tipo: 'emonight' }) } }
+        { provide: ActivatedRoute, useValue: { paramMap: of(convertToParamMap({})), snapshot: { queryParamMap: convertToParamMap({ eventId: '5' }) } } }
+      ]
+    }).compileComponents();
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    const fixture = TestBed.createComponent(ArchivioFotoComponent);
+    await fixture.whenStable();
+    expect(navigate).toHaveBeenCalledWith(['/archivio-foto', 5], { replaceUrl: true });
+  });
+
+  it('con /archivio-foto/:id apre l\'album', async () => {
+    await TestBed.configureTestingModule({
+      imports: [ArchivioFotoComponent],
+      providers: [
+        provideRouter([]), provideHttpClient(), provideHttpClientTesting(),
+        { provide: ActivatedRoute, useValue: { paramMap: of(convertToParamMap({ id: '6' })), snapshot: { queryParamMap: convertToParamMap({}) } } }
       ]
     }).compileComponents();
     const fixture = TestBed.createComponent(ArchivioFotoComponent);
     await fixture.whenStable();
-    const component = fixture.componentInstance;
-    component.allPhotos.set(PHOTOS);
-    expect(component.activeType()).toBe('EMONIGHT');
-    expect(component.photos().map(p => p.id)).toEqual([1]);
+    expect(fixture.componentInstance.albumId()).toBe(6);
   });
 });

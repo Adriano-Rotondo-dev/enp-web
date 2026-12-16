@@ -1,13 +1,15 @@
 import { Component, computed, effect, ElementRef, inject, linkedSignal, OnInit, signal, viewChild } from '@angular/core';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { EventService } from '../../services/event.service';
 import { EnpPhoto } from '../../models/event.model';
 import { PHOTO_PAGE_SIZE, photoDisplayTitle } from '../../utils/photo-filename';
+import { albumDate, photoAlbums } from '../../utils/albums';
 import { LoaderComponent } from '../../components/loader/loader';
+import { AlbumCardComponent } from './album-card';
 
 @Component({
   selector: 'app-archivio-foto',
-  imports: [LoaderComponent],
+  imports: [RouterLink, LoaderComponent, AlbumCardComponent],
   templateUrl: './archivio-foto.html',
   host: {
     // senza foto aperta non fanno nulla
@@ -28,10 +30,6 @@ export class ArchivioFotoComponent implements OnInit {
     return this.eventService.photoDownloadUrl(photo.id);
   }
 
-  // ─── FILTRI ───
-  activeEventId = signal<number | null>(null);
-  activeType = signal<string | null>(null); // prefisso, es. EMONIGHT
-
   // ─── LIGHTBOX ───
   selectedPhoto = signal<EnpPhoto | null>(null);
   private lightbox = viewChild<ElementRef<HTMLDialogElement>>('lightbox');
@@ -48,53 +46,23 @@ export class ArchivioFotoComponent implements OnInit {
   archiveEvents = this.eventService.archiveEvents;
   status = this.eventService.photosStatus;
 
-  // Tutte le tipologie (anche senza foto) + quelle presenti nelle foto, in ordine di nome
-  availableTypes = computed(() => {
-    const types = new Map<string, string>();
-    for (const t of this.eventService.eventTypes()) {
-      types.set(t.prefix, t.label || t.prefix);
-    }
-    // ripiego: se l'elenco tipologie non arriva, restano quelle lette dalle foto
-    for (const p of this.allPhotos()) {
-      if (p.eventTypePrefix && !types.has(p.eventTypePrefix)) {
-        types.set(p.eventTypePrefix, p.eventTypeLabel || p.eventTypePrefix);
-      }
-    }
-    return [...types].map(([prefix, label]) => ({ prefix, label }))
-      .sort((a, b) => a.label.localeCompare(b.label));
-  });
-
-  activeTypeLabel = computed(() => {
-    const prefix = this.activeType();
-    if (prefix === null) return null;
-    return this.availableTypes().find(t => t.prefix === prefix)?.label ?? prefix;
-  });
-
-  // Label VOL dell'evento attivo per l'indicatore filtro
-  activeEventLabel = computed(() => {
-    if (this.activeEventId() === null) return null;
-    return this.archiveEvents().find(e => e.id === this.activeEventId())?.vol ?? null;
-  });
-
-  // Foto filtrate per serata e/o tipologia
-  photos = computed(() => {
-    let filtered = this.allPhotos();
-
-    if (this.activeEventId() !== null) {
-      filtered = filtered.filter(p => p.archiveEventId === this.activeEventId());
-    }
-
-    if (this.activeType() !== null) {
-      filtered = filtered.filter(p => p.eventTypePrefix === this.activeType());
-    }
-
-    return filtered;
-  });
+  // ─── ALBUM ───
+  // id della serata aperta (/archivio-foto/:id), null = elenco degli album
+  albumId = signal<number | null>(null);
+  private allAlbums = computed(() => photoAlbums(this.archiveEvents(), this.allPhotos()));
+  // nell'elenco solo le serate con almeno una foto
+  albums = computed(() => this.allAlbums().filter(a => a.photos.length)); // l'album compare con la prima foto
+  album = computed(() => this.allAlbums().find(a => a.event.id === this.albumId()) ?? null);
+  albumDate = albumDate;
+  // foto dell'album aperto, nell'ordine del backend
+  photos = computed(() => this.album()?.photos ?? []);
+  // serate ancora in caricamento: l'album non si può ancora cercare
+  loading = computed(() => this.status() === 'loading' || this.eventService.archiveStatus() === 'loading');
 
   // ─── MOSTRA ALTRE ───
-  // torna al primo blocco a ogni cambio di filtro
+  // torna al primo blocco a ogni cambio di album
   visibleCount = linkedSignal({
-    source: () => [this.activeEventId(), this.activeType()],
+    source: this.albumId,
     computation: () => PHOTO_PAGE_SIZE
   });
   visiblePhotos = computed(() => this.photos().slice(0, this.visibleCount()));
@@ -107,44 +75,14 @@ export class ArchivioFotoComponent implements OnInit {
     // dati già caricati in questa visita: niente richieste doppie tornando sulla pagina
     if (this.status() !== 'ready') this.eventService.loadPhotos().subscribe();
     if (this.eventService.archiveStatus() !== 'ready') this.eventService.loadArchiveEvents().subscribe();
-    if (!this.eventService.eventTypes().length) this.eventService.loadEventTypes().subscribe();
 
-    // Legge i query param ?eventId= (dall'archivio eventi) e ?tipo=PREFIX
-    this.route.queryParams.subscribe(params => {
-      const id = params['eventId'];
-      this.activeEventId.set(id ? Number(id) : null);
-      const tipo = params['tipo'];
-      this.activeType.set(tipo ? String(tipo).toUpperCase() : null);
+    this.route.paramMap.subscribe(params => {
+      const id = Number(params.get('id'));
+      this.albumId.set(id > 0 ? id : null);
     });
-  }
-
-  // ─── FILTRO EVENTO ───
-  setEventFilter(id: number | null) {
-    this.activeEventId.set(id);
-    this.activeType.set(null);
-    this.syncUrl();
-  }
-
-  // ─── FILTRO TIPOLOGIA ───
-  setTypeFilter(prefix: string | null) {
-    this.activeType.set(prefix);
-    this.syncUrl();
-  }
-
-  resetFilters() {
-    this.activeEventId.set(null);
-    this.activeType.set(null);
-    this.syncUrl();
-  }
-
-  // i filtri restano nell'URL, così il link si può condividere
-  private syncUrl() {
-    this.router.navigate([], {
-      relativeTo: this.route,
-      queryParams: { eventId: this.activeEventId(), tipo: this.activeType() },
-      queryParamsHandling: 'merge',
-      replaceUrl: true
-    });
+    // vecchi link ?eventId= (prima degli album): portano all'album della serata
+    const oldId = Number(this.route.snapshot.queryParamMap.get('eventId'));
+    if (oldId > 0) this.router.navigate(['/archivio-foto', oldId], { replaceUrl: true });
   }
 
   // ─── LIGHTBOX ───
@@ -164,7 +102,7 @@ export class ArchivioFotoComponent implements OnInit {
     const current = this.selectedPhoto();
     const list = this.photos();
     if (!current || !list.length) return;
-    // se la foto aperta non è più nella lista filtrata, si riparte dalla prima
+    // se la foto aperta non è più nella lista, si riparte dalla prima
     const idx = list.findIndex(p => p.id === current.id);
     this.selectedPhoto.set(idx < 0 ? list[0] : list[(idx + delta + list.length) % list.length]);
   }

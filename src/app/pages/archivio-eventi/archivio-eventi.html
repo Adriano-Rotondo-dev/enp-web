@@ -77,8 +77,7 @@
             <div class="mt-8 flex flex-wrap gap-4">
               <!-- GALLERY — sempre visibile -->
               <a
-                [routerLink]="['/archivio-foto']"
-                [queryParams]="{ eventId: event.id }"
+                [routerLink]="['/archivio-foto', event.id]"
                 class="px-6 py-2 border border-white/20 text-white font-bold uppercase text-[10px] tracking-widest hover:bg-white hover:text-black transition-all"
               >
                 Gallery

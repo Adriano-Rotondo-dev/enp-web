@@ -36,7 +36,7 @@ src/app/
 │   └── event.model.ts      # Interfacce TypeScript
 ├── pages/
 │   ├── archivio-eventi/    # Pagina pubblica eventi passati
-│   ├── archivio-foto/      # Pagina pubblica galleria foto con filtri e lightbox
+│   ├── archivio-foto/      # Galleria pubblica ad album (uno per serata), pagina album e lightbox
 │   ├── chi-siamo/          # Pagina crew
 │   ├── dashboard/          # Pannello admin (lazy loaded, auth guard): cornice + una scheda per file
 │   │                       #   dashboard-evento / dashboard-programmazione / dashboard-archivio / dashboard-foto
@@ -97,6 +97,7 @@ export const environment = {
 | `/prossimo-evento` | ProssimoEventoComponent | — |
 | `/archivio-eventi` | ArchivioEventiComponent | — |
 | `/archivio-foto` | ArchivioFotoComponent | — |
+| `/archivio-foto/:id` | ArchivioFotoComponent (album della serata) | — |
 | `/chi-siamo` | ChiSiamoComponent | — |
 | `/contact-us` | ContactsComponent | — |
 | `/legal` | PrivacyPolicyComponent | — |
@@ -179,23 +180,21 @@ La vista è `EventViewComponent` (`app-event-view`), la stessa usata dalla dashb
 
 ### `ArchivioEventiComponent`
 Lista di tutte le serate passate, dalla più recente; quelle senza "Data Serata" stanno in fondo. Sopra ogni poster resta il loader finché l'immagine non è arrivata. Per ogni evento mostra tre bottoni condizionali:
-- **Gallery** — sempre visibile, naviga a `/archivio-foto?eventId={id}`
+- **Gallery** — sempre visibile, naviga all'album `/archivio-foto/{id}`
 - **Setlist** — visibile solo se `spotifyUrl` è presente, apre Spotify in nuova tab
 - **Live Music** — visibile solo se `liveMusicUrl` è presente, apre Instagram in nuova tab
 
 ### `ArchivioFotoComponent`
-Galleria foto con filtri, blocchi "Mostra altre" e lightbox.
+Galleria ad album: un album per serata (titolo + data), dalla più recente, costruito con `photoAlbums()` in `utils/albums.ts`. Sul sito si vedono solo gli album con foto; le foto senza serata non compaiono. Non ci sono filtri pubblici.
 
-**Filtri:**
-- *Serata* — per `archiveEventId`; *Tipologia* — per prefisso (EMONIGHT, EMOXMAS…), mostra tutte le tipologie anche senza foto
-- I filtri restano nell'URL (`?eventId=` e `?tipo=`), così il link si può condividere; dalla pagina Past Nights si arriva già filtrati
+**Copertina (`AlbumCardComponent`, `album-card.ts`):** in bianco e nero; al passaggio del mouse si colora, si ingrandisce un poco e mostra volume, titolo, data e numero di foto. Dopo 2 secondi scorre tra le prime 5 foto (non parte con "riduci movimento"). Sul telefono titolo e data restano sempre visibili.
 
-**Caricamento:** 48 foto per volta (`PHOTO_PAGE_SIZE` in `utils/photo-filename.ts`) con il pulsante "[ Mostra altre — X di N ]"; cambiando filtro si riparte dal primo blocco. Sopra ogni foto resta il loader finché l'immagine non è arrivata.
+**Pagina album (`/archivio-foto/:id`):** titolo, data e foto della serata, 48 per volta (`PHOTO_PAGE_SIZE`) con "[ Mostra altre — X di N ]". I vecchi link `?eventId=` portano all'album. Sopra ogni foto resta il loader finché l'immagine non è arrivata.
 
 **Lightbox:**
 - `<dialog>` nativo: si apre con click o Invio, frecce per scorrere, Esc o click fuori per chiudere
 - Mostra la foto intera e il nome del fotografo, se presente; la griglia usa invece le miniature (`thumbUrl`)
-- Navigazione prev/next in cerchio tra le foto filtrate
+- Navigazione prev/next in cerchio tra le foto dell'album
 - Pulsante di download: `photos/download.php` restituisce un JPG con nome casuale (il backend converte WebP/PNG una sola volta e poi riusa la copia)
 
 ### `ContactsComponent`
@@ -253,7 +252,8 @@ Si apre dalla scheda 01. Contiene fino a 10 serate in preparazione, visibili sol
 - "Carica file" e "Carica cartella", con anteprima: conforme, già caricata, oltre 5 MB, serata collegata.
 - Invio un file alla volta con barra di avanzamento, STOP e riepilogo.
 - Per ogni foto il browser crea una miniatura JPG (lato lungo 1000 px) e la invia insieme all'originale.
-- Gestione: schede Tutte / Foto non collegate, filtri Tipologia/Serata/Data, blocchi da 48, modifica ed eliminazione.
+- Gestione ad album: prima "Foto non collegate", poi un album per serata (spenti quelli vuoti), in fondo "Tutte le foto" con i filtri Tipologia e Data. Blocchi da 48, modifica ed eliminazione.
+- Selezione: casella su ogni foto, "Seleziona tutto" (tutte le foto dell'album, anche quelle non ancora mostrate), "Elimina selezionate (N)". Le foto si eliminano una alla volta con `photos/delete.php`, con barra di avanzamento e STOP; al primo errore si ferma e le foto rimaste restano selezionate.
 
 ---
 

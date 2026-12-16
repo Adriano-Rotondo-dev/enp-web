@@ -314,35 +314,69 @@
     }
   </section>
 
-  <!-- GESTIONE -->
-  <div class="flex flex-wrap gap-2 mb-6" role="tablist" aria-label="Vista foto">
-    <button
-      role="tab"
-      [attr.aria-selected]="photoView() === 'tutte'"
-      (click)="setPhotoView('tutte')"
-      class="text-[10px] font-black uppercase tracking-widest px-4 py-2 border transition-colors"
-      [class.border-purple-600]="photoView() === 'tutte'"
-      [class.text-white]="photoView() === 'tutte'"
-      [class.border-white/10]="photoView() !== 'tutte'"
-      [class.text-gray-500]="photoView() !== 'tutte'"
-    >
-      [ Tutte — {{ photos().length }} ]
-    </button>
-    <button
-      role="tab"
-      [attr.aria-selected]="photoView() === 'non-collegate'"
-      (click)="setPhotoView('non-collegate')"
-      class="text-[10px] font-black uppercase tracking-widest px-4 py-2 border transition-colors"
-      [class.border-purple-600]="photoView() === 'non-collegate'"
-      [class.text-white]="photoView() === 'non-collegate'"
-      [class.border-white/10]="photoView() !== 'non-collegate'"
-      [class.text-gray-500]="photoView() !== 'non-collegate'"
-    >
-      [ Foto non collegate — {{ unlinkedCount() }} ]
-    </button>
-  </div>
+  <!-- GESTIONE: un album per serata; aperto un album, le sue foto -->
+  @if (openAlbum() === null) {
+    <h4 class="text-[10px] font-black uppercase tracking-widest text-gray-500 italic mb-4">
+      // Album — {{ archiveEvents().length }} serate
+    </h4>
+    <div class="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-4">
+      <button type="button" (click)="openPhotoAlbum('non-collegate')" class="text-left border bg-white/2 hover:border-purple-600 focus-visible:outline-2 focus-visible:outline-purple-600 transition-colors" [class]="unlinkedCount() ? 'border-yellow-500/60' : 'border-white/10 opacity-50'">
+        <span class="aspect-4/3 grid place-items-center bg-gray-900 text-[9px] text-yellow-500 font-black uppercase tracking-widest px-3 text-center">
+          ⚠ Nome file non riconosciuto
+        </span>
+        <span class="block p-3">
+          <span class="block text-[9px] text-gray-500 uppercase tracking-widest">Da collegare a mano</span>
+          <span class="block text-white font-black text-xs uppercase mt-1">Foto non collegate</span>
+          <span class="block text-yellow-500 text-[10px] font-black uppercase mt-1">{{ unlinkedCount() }} foto</span>
+        </span>
+      </button>
+      @for (item of albums(); track item.event.id) {
+        <button type="button" (click)="openPhotoAlbum(item.event.id)" class="text-left border bg-white/2 hover:border-purple-600 focus-visible:outline-2 focus-visible:outline-purple-600 transition-colors" [class]="item.photos.length ? 'border-white/10' : 'border-white/10 opacity-50'">
+          <span class="block aspect-4/3 bg-gray-900 overflow-hidden">
+            @if (item.photos[0]; as cover) {
+              <img [src]="cover.thumbUrl || cover.url" alt="" loading="lazy" class="w-full h-full object-cover" />
+            } @else {
+              <span class="h-full grid place-items-center text-[9px] text-gray-600 font-black uppercase tracking-widest">Nessuna foto</span>
+            }
+          </span>
+          <span class="block p-3">
+            <span class="block text-[9px] text-gray-500 uppercase tracking-widest">{{ albumDate(item.event) }}</span>
+            <span class="block text-white font-black text-xs uppercase mt-1 break-words">{{ item.event.vol }} — {{ item.event.name }}</span>
+            <span class="block text-purple-400 text-[10px] font-black uppercase mt-1">{{ item.photos.length }} foto</span>
+          </span>
+        </button>
+      }
+      <button type="button" (click)="openPhotoAlbum('tutte')" class="text-left border bg-white/2 hover:border-purple-600 focus-visible:outline-2 focus-visible:outline-purple-600 transition-colors" [class]="'border-white/10'">
+        <span class="aspect-4/3 grid place-items-center bg-gray-900 text-[9px] text-gray-400 font-black uppercase tracking-widest">Tutte le foto</span>
+        <span class="block p-3">
+          <span class="block text-[9px] text-gray-500 uppercase tracking-widest">Con i filtri per tipologia e data</span>
+          <span class="block text-white font-black text-xs uppercase mt-1">Tutte le foto</span>
+          <span class="block text-purple-400 text-[10px] font-black uppercase mt-1">{{ photos().length }} foto</span>
+        </span>
+      </button>
+    </div>
+  } @else {
+  <button
+    type="button"
+    (click)="openPhotoAlbum(null)"
+    [disabled]="!!deleting()"
+    class="border border-white/20 px-4 py-2 text-[10px] font-black uppercase tracking-widest text-gray-300 hover:border-purple-600 hover:text-white disabled:opacity-30"
+  >
+    [ ← Tutti gli album ]
+  </button>
+  <h3 class="text-white font-black italic uppercase text-2xl tracking-tighter mt-6 break-words">
+    @if (openEvent(); as event) {
+      {{ event.vol }} — {{ event.name }}
+    } @else {
+      {{ openAlbum() === 'tutte' ? 'Tutte le foto' : 'Foto non collegate' }}
+    }
+  </h3>
+  @if (openEvent(); as event) {
+    <p class="text-[10px] text-gray-500 uppercase tracking-widest mt-1">{{ albumDate(event) }}</p>
+  }
 
-  <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-4">
+  @if (openAlbum() === 'tutte') {
+  <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-6">
     <div class="flex flex-col gap-1">
       <label for="filter-type" class="text-[9px] uppercase font-black text-gray-500 tracking-widest"
         >Tipologia</label
@@ -360,24 +394,6 @@
       </select>
     </div>
     <div class="flex flex-col gap-1">
-      <label
-        for="filter-event"
-        class="text-[9px] uppercase font-black text-gray-500 tracking-widest"
-        >Serata</label
-      >
-      <select
-        id="filter-event"
-        [ngModel]="filterEventId()"
-        (ngModelChange)="setPhotoFilter('event', $event)"
-        class="bg-black border border-white/20 p-2 text-sm outline-none text-white focus:border-purple-600"
-      >
-        <option [ngValue]="null">— Tutte —</option>
-        @for (event of archiveEvents(); track event.id) {
-          <option [ngValue]="event.id">{{ event.vol }} — {{ event.name }}</option>
-        }
-      </select>
-    </div>
-    <div class="flex flex-col gap-1">
       <label for="filter-day" class="text-[9px] uppercase font-black text-gray-500 tracking-widest"
         >Data</label
       >
@@ -390,6 +406,67 @@
       />
     </div>
   </div>
+  }
+
+  <!-- SELEZIONE: "Seleziona tutto" vale per tutte le foto dell'album, anche quelle non ancora mostrate -->
+  <div class="flex flex-wrap items-center gap-4 border border-white/10 bg-white/2 px-4 py-3 my-6">
+    <label class="flex items-center gap-3 text-[10px] font-black uppercase tracking-widest text-gray-300 cursor-pointer">
+      <input
+        type="checkbox"
+        [checked]="allSelected()"
+        [indeterminate]="selected().size > 0 && !allSelected()"
+        (change)="toggleSelectAll()"
+        [disabled]="!filteredPhotos().length || !!deleting()"
+        class="w-5 h-5 accent-purple-600"
+      />
+      Seleziona tutto ({{ filteredPhotos().length }})
+    </label>
+    @if (selected().size) {
+      <span class="text-[10px] font-black uppercase tracking-widest text-purple-400" role="status">
+        {{ selected().size }} selezionat{{ selected().size === 1 ? 'a' : 'e' }}
+      </span>
+    }
+    <span class="flex-1"></span>
+    @if (selected().size && !deleting()) {
+      <button
+        type="button"
+        (click)="clearSelection()"
+        class="border border-white/20 px-4 py-2 text-[10px] font-black uppercase tracking-widest text-gray-400 hover:text-white"
+      >
+        [ Annulla selezione ]
+      </button>
+      <button
+        type="button"
+        (click)="deleteSelected()"
+        class="bg-red-600 px-4 py-2 text-[10px] font-black uppercase tracking-widest text-white hover:bg-white hover:text-black"
+      >
+        Elimina selezionate ({{ selected().size }})
+      </button>
+    }
+  </div>
+
+  @if (deleting(); as d) {
+    <div class="flex items-center gap-4 border border-red-600/50 px-4 py-3 mb-6">
+      <span class="text-[10px] font-black uppercase tracking-widest text-white whitespace-nowrap">Eliminazione {{ d.done }} / {{ d.total }}</span>
+      <div
+        class="flex-1 h-1.5 bg-white/10"
+        role="progressbar"
+        aria-label="Eliminazione delle foto selezionate"
+        [attr.aria-valuenow]="d.done"
+        aria-valuemin="0"
+        [attr.aria-valuemax]="d.total"
+      >
+        <div class="h-full bg-red-600 transition-all" [style.width.%]="(d.done / d.total) * 100"></div>
+      </div>
+      <button
+        type="button"
+        (click)="stopDelete()"
+        class="border border-white/20 px-4 py-2 text-[10px] font-black uppercase tracking-widest text-gray-300 hover:text-white"
+      >
+        [ STOP ]
+      </button>
+    </div>
+  }
 
   <div class="flex flex-wrap items-center justify-between gap-2 mb-6">
     <h4 class="text-[10px] font-black uppercase tracking-widest text-gray-500 italic">
@@ -508,7 +585,18 @@
           </div>
         </div>
       } @else {
-        <div class="relative group border border-white/10 overflow-hidden">
+        <div
+          class="relative group border overflow-hidden"
+          [class]="selected().has(photo.id) ? 'border-purple-500 ring-2 ring-purple-500' : 'border-white/10'"
+        >
+          <input
+            type="checkbox"
+            [checked]="selected().has(photo.id)"
+            (change)="toggleSelected(photo.id)"
+            [disabled]="!!deleting()"
+            [attr.aria-label]="'Seleziona ' + (photo.originalName || photoTitle(photo) || 'la foto ' + photo.id)"
+            class="absolute top-2 left-2 z-10 w-5 h-5 accent-purple-600 cursor-pointer"
+          />
           <img
             [src]="photo.thumbUrl || photo.url"
             [alt]="photoTitle(photo) || photo.originalName || 'Foto'"
@@ -517,7 +605,7 @@
           />
           @if (photo.archiveEventId == null) {
             <span
-              class="absolute top-2 left-2 bg-yellow-500 text-black text-[8px] font-black uppercase tracking-widest px-2 py-0.5"
+              class="absolute top-2 right-2 bg-yellow-500 text-black text-[8px] font-black uppercase tracking-widest px-2 py-0.5"
             >
               Non collegata
             </span>
@@ -568,5 +656,6 @@
     >
       [ Mostra altre — {{ visiblePhotos().length }} di {{ filteredPhotos().length }} ]
     </button>
+  }
   }
 </div>

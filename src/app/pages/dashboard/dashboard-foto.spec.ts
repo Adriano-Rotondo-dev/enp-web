@@ -87,36 +87,85 @@ describe('Dashboard - foto', () => {
     it('mostra le foto non collegate', () => {
       component.photos.set(many(10));
       expect(component.unlinkedCount()).toBe(5);
-      component.setPhotoView('non-collegate');
+      component.openPhotoAlbum('non-collegate');
       expect(component.filteredPhotos().every(p => p.archiveEventId == null)).toBe(true);
       expect(component.filteredPhotos().length).toBe(5);
     });
 
-    it('filtra per tipologia, serata e giorno', () => {
+    it('in "Tutte le foto" filtra per tipologia e giorno; un album mostra solo le sue foto', () => {
       component.photos.set([
         { id: 1, url: 'a', eventTypeId: 1, eventDay: '2026-10-17', archiveEventId: 5 },
         { id: 2, url: 'b', eventTypeId: 1, eventDay: '2026-10-18', archiveEventId: null },
         { id: 3, url: 'c', eventTypeId: 2, eventDay: '2026-10-17', archiveEventId: 6 }
       ]);
+      component.openPhotoAlbum('tutte');
       component.setPhotoFilter('type', 1);
       expect(component.filteredPhotos().map(p => p.id)).toEqual([1, 2]);
       component.setPhotoFilter('day', '2026-10-17');
       expect(component.filteredPhotos().map(p => p.id)).toEqual([1]);
-      component.resetPhotoFilters();
-      component.setPhotoFilter('event', 6);
+      component.openPhotoAlbum(6);
       expect(component.filteredPhotos().map(p => p.id)).toEqual([3]);
+      component.openPhotoAlbum(null);
+      expect(component.filteredPhotos()).toEqual([]);
     });
 
     it('mostra le foto a blocchi di 48', () => {
       component.photos.set(many(100));
+      component.openPhotoAlbum('tutte');
       expect(component.visiblePhotos().length).toBe(48);
       component.showMorePhotos();
       expect(component.visiblePhotos().length).toBe(96);
       component.showMorePhotos();
       expect(component.visiblePhotos().length).toBe(100);
       // cambiando filtro si riparte dal primo blocco
-      component.setPhotoView('non-collegate');
+      component.openPhotoAlbum('non-collegate');
       expect(component.visibleCount()).toBe(48);
+    });
+
+    it('un album per serata, anche senza foto, nell\'ordine dell\'archivio', () => {
+      component.archiveEvents.set([
+        { id: 6, vol: 'VOL. 2', name: 'B', date: '', description: '', posterUrl: '' },
+        { id: 5, vol: 'VOL. 1', name: 'A', date: '', description: '', posterUrl: '' }
+      ]);
+      component.photos.set(many(4));
+      expect(component.albums().map(a => [a.event.id, a.photos.length])).toEqual([[6, 0], [5, 2]]);
+    });
+
+    it('"Seleziona tutto" prende tutte le foto dell\'album ed elimina solo le selezionate', async () => {
+      vi.spyOn(window, 'confirm').mockReturnValue(true);
+      component.photos.set(many(100, { archiveEventId: 5 }));
+      component.openPhotoAlbum(5);
+      component.toggleSelectAll();
+      expect(component.selected().size).toBe(100); // anche oltre le 48 mostrate
+      component.toggleSelectAll();
+      expect(component.selected().size).toBe(0);
+      component.toggleSelected(2);
+      component.toggleSelected(7);
+      component.deleteSelected();
+      // una richiesta alla volta
+      const first = http.expectOne(r => r.url.endsWith('/photos/delete.php?id=2'));
+      http.expectNone(r => r.url.endsWith('/photos/delete.php?id=7'));
+      expect(component.deleting()).toEqual({ done: 0, total: 2 });
+      first.flush({ success: true });
+      http.expectOne(r => r.url.endsWith('/photos/delete.php?id=7')).flush({ success: true });
+      expect(component.deleting()).toBeNull();
+      expect(component.selected().size).toBe(0);
+      expect(component.photos().length).toBe(98);
+    });
+
+    it('si ferma al primo errore e lascia selezionate le foto non eliminate', () => {
+      vi.spyOn(window, 'confirm').mockReturnValue(true);
+      const toast = TestBed.inject(ToastService);
+      const error = vi.spyOn(toast, 'error');
+      component.photos.set(many(3, { archiveEventId: 5 }));
+      component.openPhotoAlbum(5);
+      component.toggleSelectAll();
+      component.deleteSelected();
+      http.expectOne(r => r.url.endsWith('/photos/delete.php?id=1')).flush({ error: 'no' }, { status: 500, statusText: 'x' });
+      http.expectNone(r => r.url.includes('/photos/delete.php'));
+      expect(component.selected().size).toBe(3);
+      expect(component.deleting()).toBeNull();
+      expect(error).toHaveBeenCalled();
     });
   });
 
