@@ -7,6 +7,7 @@ import { albumDate, photoAlbums } from '../../utils/albums';
 import { InstagramIconComponent } from '../../components/instagram-icon/instagram-icon';
 import { LoaderComponent } from '../../components/loader/loader';
 import { AlbumCardComponent } from './album-card';
+import { INSTAGRAM_URL } from '../../utils/links';
 
 @Component({
   selector: 'app-archivio-foto',
@@ -19,6 +20,7 @@ import { AlbumCardComponent } from './album-card';
   }
 })
 export class ArchivioFotoComponent implements OnInit {
+  instagramUrl = INSTAGRAM_URL;
   private eventService = inject(EventService);
   private route = inject(ActivatedRoute);
   private router = inject(Router);
@@ -59,6 +61,8 @@ export class ArchivioFotoComponent implements OnInit {
   photos = computed(() => this.album()?.photos ?? []);
   // serate ancora in caricamento: l'album non si può ancora cercare
   loading = computed(() => this.status() === 'loading' || this.eventService.archiveStatus() === 'loading');
+  // senza foto o senza serate gli album non si possono costruire
+  unavailable = computed(() => this.status() === 'unavailable' || this.eventService.archiveStatus() === 'unavailable');
 
   // ─── MOSTRA ALTRE ───
   // torna al primo blocco a ogni cambio di album

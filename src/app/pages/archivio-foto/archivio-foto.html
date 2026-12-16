@@ -14,7 +14,7 @@
     <div class="max-w-7xl mx-auto py-16 border border-white/10">
       <app-loader label="Caricamento galleria" />
     </div>
-  } @else if (status() === 'unavailable') {
+  } @else if (unavailable()) {
     <div class="max-w-7xl mx-auto py-24 px-6 text-center border border-white/10" role="status">
       <p class="text-white font-black uppercase italic text-2xl md:text-4xl tracking-tighter mb-4">
         Galleria momentaneamente non disponibile
@@ -114,7 +114,7 @@
               Foto in arrivo!
             </p>
             <a
-              href="https://www.instagram.com/emonightpalermo"
+              [href]="instagramUrl"
               target="_blank"
               rel="noopener noreferrer"
               class="group flex items-center gap-3 mt-4"

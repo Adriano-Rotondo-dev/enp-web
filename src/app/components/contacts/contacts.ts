@@ -1,5 +1,6 @@
 import { Component, inject, signal } from '@angular/core';
 import { ToastService } from '../../services/toast.service';
+import { INSTAGRAM_URL } from '../../utils/links';
 @Component({
   selector: 'app-contacts',
   templateUrl: './contacts.html'
@@ -8,7 +9,7 @@ export class ContactsComponent {
   private toast = inject(ToastService)
 
   socials = [
-    { name: 'Instagram', link: 'https://instagram.com/emonightpalermo', handle: '@emonightpalermo' },
+    { name: 'Instagram', link: INSTAGRAM_URL, handle: '@emonightpalermo' },
     { name: 'TikTok', link: 'https://www.tiktok.com/@emonightpalermo', handle: '@emonightpalermo' },
     // Telegram nascosto finché non c'è il link reale al canale
     // { name: 'Telegram', link: '', handle: 'Emo Night Palermo' },

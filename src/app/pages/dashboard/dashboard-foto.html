@@ -195,25 +195,7 @@
     <!-- AVANZAMENTO -->
     @if (uploadProgress(); as progress) {
       <div class="space-y-2" role="status" aria-live="polite">
-        <div
-          class="flex justify-between text-[10px] font-black uppercase tracking-widest text-gray-400"
-        >
-          <span>Invio {{ progress.done }} / {{ progress.total }}</span>
-          <span>{{ uploadPercent() }}%</span>
-        </div>
-        <div
-          class="h-2 bg-white/10 overflow-hidden"
-          role="progressbar"
-          aria-label="Avanzamento caricamento"
-          [attr.aria-valuenow]="progress.done"
-          aria-valuemin="0"
-          [attr.aria-valuemax]="progress.total"
-        >
-          <div
-            class="h-full bg-purple-600 transition-all duration-300"
-            [style.width.%]="uploadPercent()"
-          ></div>
-        </div>
+        <app-progress-bar text="Invio" label="Avanzamento caricamento" [done]="progress.done" [total]="progress.total" />
         @if (progress.current) {
           <p class="text-[10px] text-gray-500 break-all">{{ progress.current }}</p>
         }
@@ -320,7 +302,7 @@
       // Album — {{ archiveEvents().length }} serate
     </h4>
     <div class="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-4">
-      <button type="button" (click)="openPhotoAlbum('non-collegate')" class="text-left border bg-white/2 hover:border-purple-600 focus-visible:outline-2 focus-visible:outline-purple-600 transition-colors" [class]="unlinkedCount() ? 'border-yellow-500/60' : 'border-white/10 opacity-50'">
+      <button type="button" (click)="openPhotoAlbum('non-collegate')" class="enp-album-tile" [class]="unlinkedCount() ? 'border-yellow-500/60' : 'border-white/10 opacity-50'">
         <span class="aspect-4/3 grid place-items-center bg-gray-900 text-[9px] text-yellow-500 font-black uppercase tracking-widest px-3 text-center">
           ⚠ Nome file non riconosciuto
         </span>
@@ -331,7 +313,7 @@
         </span>
       </button>
       @for (item of albums(); track item.event.id) {
-        <button type="button" (click)="openPhotoAlbum(item.event.id)" class="text-left border bg-white/2 hover:border-purple-600 focus-visible:outline-2 focus-visible:outline-purple-600 transition-colors" [class]="item.photos.length ? 'border-white/10' : 'border-white/10 opacity-50'">
+        <button type="button" (click)="openPhotoAlbum(item.event.id)" class="enp-album-tile" [class]="item.photos.length ? 'border-white/10' : 'border-white/10 opacity-50'">
           <span class="block aspect-4/3 bg-gray-900 overflow-hidden">
             @if (item.photos[0]; as cover) {
               <img [src]="cover.thumbUrl || cover.url" alt="" loading="lazy" class="w-full h-full object-cover" />
@@ -346,7 +328,7 @@
           </span>
         </button>
       }
-      <button type="button" (click)="openPhotoAlbum('tutte')" class="text-left border bg-white/2 hover:border-purple-600 focus-visible:outline-2 focus-visible:outline-purple-600 transition-colors" [class]="'border-white/10'">
+      <button type="button" (click)="openPhotoAlbum('tutte')" class="enp-album-tile" [class]="'border-white/10'">
         <span class="aspect-4/3 grid place-items-center bg-gray-900 text-[9px] text-gray-400 font-black uppercase tracking-widest">Tutte le foto</span>
         <span class="block p-3">
           <span class="block text-[9px] text-gray-500 uppercase tracking-widest">Con i filtri per tipologia e data</span>
@@ -446,18 +428,15 @@
   </div>
 
   @if (deleting(); as d) {
-    <div class="flex items-center gap-4 border border-red-600/50 px-4 py-3 mb-6">
-      <span class="text-[10px] font-black uppercase tracking-widest text-white whitespace-nowrap">Eliminazione {{ d.done }} / {{ d.total }}</span>
-      <div
-        class="flex-1 h-1.5 bg-white/10"
-        role="progressbar"
-        aria-label="Eliminazione delle foto selezionate"
-        [attr.aria-valuenow]="d.done"
-        aria-valuemin="0"
-        [attr.aria-valuemax]="d.total"
-      >
-        <div class="h-full bg-red-600 transition-all" [style.width.%]="(d.done / d.total) * 100"></div>
-      </div>
+    <div class="flex items-end gap-4 border border-red-600/50 px-4 py-3 mb-6">
+      <app-progress-bar
+        class="flex-1"
+        text="Eliminazione"
+        label="Eliminazione delle foto selezionate"
+        color="red"
+        [done]="d.done"
+        [total]="d.total"
+      />
       <button
         type="button"
         (click)="stopDelete()"

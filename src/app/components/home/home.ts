@@ -4,6 +4,7 @@ import { RouterLink } from '@angular/router';
 import { EventService } from '../../services/event.service';
 import { LoaderComponent } from '../loader/loader';
 import { InstagramIconComponent } from '../instagram-icon/instagram-icon';
+import { INSTAGRAM_URL } from '../../utils/links';
 
 @Component({
   selector: 'app-home',
@@ -12,6 +13,7 @@ import { InstagramIconComponent } from '../instagram-icon/instagram-icon';
   styleUrl: './home.css'
 })
 export class HomeComponent implements OnInit, OnDestroy {
+  instagramUrl = INSTAGRAM_URL;
   private eventService = inject(EventService);
 
   // Legge lo stesso segnale centrale — nessuna duplicazione di dati

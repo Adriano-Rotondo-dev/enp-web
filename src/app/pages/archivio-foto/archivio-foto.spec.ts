@@ -74,6 +74,17 @@ describe('ArchivioFotoComponent', () => {
     expect(el.querySelector('select')).toBeNull(); // niente filtri sul sito
   });
 
+  it('se le serate non arrivano mostra galleria non disponibile, non "foto in arrivo"', async () => {
+    const service = TestBed.inject(EventService);
+    service.photosStatus.set('ready');
+    service.archiveStatus.set('unavailable');
+    component.allPhotos.set(PHOTOS);
+    await fixture.whenStable();
+    const el: HTMLElement = fixture.nativeElement;
+    expect(el.textContent).toContain('Galleria momentaneamente non disponibile');
+    expect(el.textContent).not.toContain('in arrivo');
+  });
+
   it('album aperto: titolo, data e foto della serata; album vuoto o inesistente', async () => {
     const service = TestBed.inject(EventService);
     service.photosStatus.set('ready');

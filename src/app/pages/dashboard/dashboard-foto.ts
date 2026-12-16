@@ -10,6 +10,7 @@ import {
 } from '../../utils/photo-filename';
 import { albumDate, photoAlbums } from '../../utils/albums';
 import { LoaderComponent } from '../../components/loader/loader';
+import { ProgressBarComponent } from '../../components/progress-bar/progress-bar';
 import { DashboardHeaderComponent } from './dashboard-header';
 
 // riga dell'anteprima prima dell'invio
@@ -34,7 +35,7 @@ function fileKey(file: File): string {
 // Scheda 03 della dashboard: caricamento e gestione delle foto
 @Component({
   selector: 'app-dashboard-foto',
-  imports: [FormsModule, LoaderComponent, DashboardHeaderComponent],
+  imports: [FormsModule, LoaderComponent, DashboardHeaderComponent, ProgressBarComponent],
   templateUrl: './dashboard-foto.html'
 })
 export class DashboardFotoComponent {
@@ -108,11 +109,6 @@ export class DashboardFotoComponent {
 
   // file che verranno davvero inviati: i già caricati (sarebbero un 409) si saltano
   filesToSend = computed(() => this.uploadPreview().filter(r => !r.giaCaricata).map(r => r.file));
-
-  uploadPercent = computed(() => {
-    const p = this.uploadProgress();
-    return p && p.total ? Math.round((p.done / p.total) * 100) : 0;
-  });
 
   // --- Gestione ---
   // album aperto: id della serata, le foto senza serata o tutte (con i filtri); null = griglia degli album
@@ -255,11 +251,12 @@ export class DashboardFotoComponent {
   private stopDeleting = false;
 
   toggleSelected(id: number) {
-    this.selected.update(ids => {
-      const next = new Set(ids);
-      if (!next.delete(id)) next.add(id);
-      return next;
-    });
+    if (this.selected().has(id)) this.unselect(id);
+    else this.selected.update(ids => new Set(ids).add(id));
+  }
+
+  private unselect(id: number) {
+    this.selected.update(ids => { const next = new Set(ids); next.delete(id); return next; });
   }
 
   clearSelection() {
@@ -282,7 +279,7 @@ export class DashboardFotoComponent {
       concatMap(id => defer(() => this.stopDeleting || failed ? EMPTY : this.eventService.deletePhoto(id)).pipe(
         tap(() => {
           this.deleting.update(d => d && { ...d, done: d.done + 1 });
-          this.selected.update(s => { const next = new Set(s); next.delete(id); return next; });
+          this.unselect(id);
         }),
         catchError(err => {
           failed = true;
@@ -360,7 +357,7 @@ export class DashboardFotoComponent {
     if (!confirm('Eliminare definitivamente questa foto?')) return;
     this.eventService.deletePhoto(id).subscribe({
       next: () => {
-        this.selected.update(s => { const next = new Set(s); next.delete(id); return next; });
+        this.unselect(id);
         this.eventService.loadEventTypes().subscribe();
       },
       error: (err) => this.toast.apiError(err, 'Eliminazione non riuscita')

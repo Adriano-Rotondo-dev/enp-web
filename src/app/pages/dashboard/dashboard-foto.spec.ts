@@ -153,6 +153,20 @@ describe('Dashboard - foto', () => {
       expect(component.photos().length).toBe(98);
     });
 
+    it('STOP: finisce la foto in corso e non ne elimina altre', () => {
+      vi.spyOn(window, 'confirm').mockReturnValue(true);
+      component.photos.set(many(3, { archiveEventId: 5 }));
+      component.openPhotoAlbum(5);
+      component.toggleSelectAll();
+      component.deleteSelected();
+      component.stopDelete();
+      http.expectOne(r => r.url.endsWith('/photos/delete.php?id=1')).flush({ success: true });
+      http.expectNone(r => r.url.includes('/photos/delete.php'));
+      expect(component.deleting()).toBeNull();
+      expect([...component.selected()]).toEqual([2, 3]);
+      expect(component.photos().length).toBe(2);
+    });
+
     it('si ferma al primo errore e lascia selezionate le foto non eliminate', () => {
       vi.spyOn(window, 'confirm').mockReturnValue(true);
       const toast = TestBed.inject(ToastService);
