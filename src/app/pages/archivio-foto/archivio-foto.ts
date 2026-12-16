@@ -4,12 +4,13 @@ import { EventService } from '../../services/event.service';
 import { EnpPhoto } from '../../models/event.model';
 import { PHOTO_PAGE_SIZE, photoDisplayTitle } from '../../utils/photo-filename';
 import { albumDate, photoAlbums } from '../../utils/albums';
+import { InstagramIconComponent } from '../../components/instagram-icon/instagram-icon';
 import { LoaderComponent } from '../../components/loader/loader';
 import { AlbumCardComponent } from './album-card';
 
 @Component({
   selector: 'app-archivio-foto',
-  imports: [RouterLink, LoaderComponent, AlbumCardComponent],
+  imports: [RouterLink, LoaderComponent, AlbumCardComponent, InstagramIconComponent],
   templateUrl: './archivio-foto.html',
   host: {
     // senza foto aperta non fanno nulla

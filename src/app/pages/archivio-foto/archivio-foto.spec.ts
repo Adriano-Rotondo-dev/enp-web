@@ -88,7 +88,10 @@ describe('ArchivioFotoComponent', () => {
     expect(component.photos().map(p => p.id)).toEqual([2]);
     component.albumId.set(7);
     await fixture.whenStable();
-    expect(el.textContent).toContain('// Foto in arrivo');
+    expect(el.textContent).toContain('Foto in arrivo!');
+    expect(el.querySelector('h2')?.nextElementSibling?.textContent?.trim()).toBe('01.10.2025');
+    expect(el.querySelector('app-loader')).not.toBeNull();
+    expect(el.querySelector('a[href="https://www.instagram.com/emonightpalermo"]')?.textContent).toContain('Controlla sul nostro Instagram!');
     component.albumId.set(99);
     await fixture.whenStable();
     expect(el.textContent).toContain('// Album non trovato');
