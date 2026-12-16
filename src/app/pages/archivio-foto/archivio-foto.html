@@ -23,7 +23,7 @@
         // Riprova tra qualche minuto
       </p>
     </div>
-  } @else if (albumId() === null) {
+  } @else if (albumKey() === null) {
     <!-- ELENCO DEGLI ALBUM: uno per serata, dalla più recente -->
     <div class="max-w-7xl mx-auto grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8">
       @for (item of albums(); track item.event.id) {

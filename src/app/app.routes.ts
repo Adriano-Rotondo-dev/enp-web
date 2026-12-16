@@ -14,7 +14,7 @@ export const routes: Routes = [
   { path: '', title: 'Emo Night Palermo', component: HomeComponent },
   { path: 'prossimo-evento', title: 'Prossimo evento | Emo Night Palermo', component: ProssimoEventoComponent },
   { path: 'archivio-foto', title: 'Foto delle serate | Emo Night Palermo', component: ArchivioFotoComponent },
-  { path: 'archivio-foto/:id', title: 'Foto delle serate | Emo Night Palermo', component: ArchivioFotoComponent },
+  { path: 'archivio-foto/:album', title: 'Foto delle serate | Emo Night Palermo', component: ArchivioFotoComponent },
   { path: 'archivio-eventi', title: 'Serate passate | Emo Night Palermo', component: ArchivioEventiComponent },
   { path: 'chi-siamo', title: 'Chi siamo | Emo Night Palermo', component: ChiSiamoComponent },
   { path: 'contact-us', title: 'Contatti | Emo Night Palermo', component: ContactsComponent},

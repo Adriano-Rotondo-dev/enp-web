@@ -19,6 +19,14 @@ export function photoAlbums(events: ArchiveEvent[], photos: EnpPhoto[]): PhotoAl
   return events.map(event => ({ event, photos: byEvent.get(event.id) ?? [] }));
 }
 
+/** Indirizzo dell'album: titolo tutto unito + _gg_mm_aaaa, es. emoxmasnightnumetaledition_11_12_2026 */
+export function albumSlug(event: ArchiveEvent): string {
+  const title = (event.name || 'serata').normalize('NFD').toLowerCase().replace(/[^a-z0-9]/g, '') || 'serata';
+  const [y, m, d] = (event.eventDay ?? '').split('-');
+  // senza data vera resta l'id, così l'indirizzo non si ripete
+  return d ? `${title}_${d}_${m}_${y}` : `${title}_${event.id}`;
+}
+
 /** Data dell'album: quella vera (gg.mm.aaaa), altrimenti quella mostrata in Past Nights */
 export function albumDate(event: ArchiveEvent): string {
   return formatDay(event.eventDay) || event.date;

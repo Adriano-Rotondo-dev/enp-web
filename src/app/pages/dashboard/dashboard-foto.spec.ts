@@ -145,10 +145,10 @@ describe('Dashboard - foto', () => {
       // una richiesta alla volta
       const first = http.expectOne(r => r.url.endsWith('/photos/delete.php?id=2'));
       http.expectNone(r => r.url.endsWith('/photos/delete.php?id=7'));
-      expect(component.deleting()).toEqual({ done: 0, total: 2 });
+      expect(component.bulk()).toEqual({ text: 'Eliminazione', color: 'red', done: 0, total: 2 });
       first.flush({ success: true });
       http.expectOne(r => r.url.endsWith('/photos/delete.php?id=7')).flush({ success: true });
-      expect(component.deleting()).toBeNull();
+      expect(component.bulk()).toBeNull();
       expect(component.selected().size).toBe(0);
       expect(component.photos().length).toBe(98);
     });
@@ -159,12 +159,47 @@ describe('Dashboard - foto', () => {
       component.openPhotoAlbum(5);
       component.toggleSelectAll();
       component.deleteSelected();
-      component.stopDelete();
+      component.stopBulkAction();
       http.expectOne(r => r.url.endsWith('/photos/delete.php?id=1')).flush({ success: true });
       http.expectNone(r => r.url.includes('/photos/delete.php'));
-      expect(component.deleting()).toBeNull();
+      expect(component.bulk()).toBeNull();
       expect([...component.selected()]).toEqual([2, 3]);
       expect(component.photos().length).toBe(2);
+    });
+
+    it('collega le foto selezionate a un\'altra serata, una alla volta, completando tipologia e data', () => {
+      component.archiveEvents.set([{ id: 6, vol: 'VOL. 2', name: 'B', date: '', description: '', posterUrl: '', eventTypeId: 3, eventDay: '2026-11-21' }]);
+      component.photos.set(many(3, { archiveEventId: 5 }));
+      component.openPhotoAlbum(5);
+      component.toggleSelected(1);
+      component.toggleSelected(3);
+      component.moveTo.set(6);
+      component.moveSelected();
+      const first = http.expectOne(r => r.url.endsWith('/photos/update.php'));
+      expect(first.request.body).toContain('id=1');
+      expect(first.request.body).toContain('archiveEventId=6');
+      expect(first.request.body).toContain('eventTypeId=3');
+      expect(first.request.body).toContain('eventDay=2026-11-21');
+      expect(component.bulk()).toEqual({ text: 'Collegamento', color: 'purple', done: 0, total: 2 });
+      first.flush({ success: true });
+      const second = http.expectOne(r => r.url.endsWith('/photos/update.php'));
+      expect(second.request.body).toContain('id=3');
+      second.flush({ success: true });
+      expect(component.bulk()).toBeNull();
+      expect(component.selected().size).toBe(0);
+      http.expectOne(r => r.url.endsWith('/photos/get.php')); // ricarica VOL e nomi delle serate
+      expect(component.filteredPhotos().map(p => p.id)).toEqual([2]);
+    });
+
+    it('senza serata scelta "Collega" non fa nulla; "Nessuna serata" scollega', () => {
+      component.photos.set(many(1, { archiveEventId: 5 }));
+      component.openPhotoAlbum(5);
+      component.toggleSelected(1);
+      component.moveSelected();
+      http.expectNone(r => r.url.endsWith('/photos/update.php'));
+      component.moveTo.set(null);
+      component.moveSelected();
+      expect(http.expectOne(r => r.url.endsWith('/photos/update.php')).request.body).toContain('archiveEventId=&');
     });
 
     it('si ferma al primo errore e lascia selezionate le foto non eliminate', () => {
@@ -178,7 +213,7 @@ describe('Dashboard - foto', () => {
       http.expectOne(r => r.url.endsWith('/photos/delete.php?id=1')).flush({ error: 'no' }, { status: 500, statusText: 'x' });
       http.expectNone(r => r.url.includes('/photos/delete.php'));
       expect(component.selected().size).toBe(3);
-      expect(component.deleting()).toBeNull();
+      expect(component.bulk()).toBeNull();
       expect(error).toHaveBeenCalled();
     });
   });

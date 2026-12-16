@@ -341,7 +341,7 @@
   <button
     type="button"
     (click)="openPhotoAlbum(null)"
-    [disabled]="!!deleting()"
+    [disabled]="!!bulk()"
     class="border border-white/20 px-4 py-2 text-[10px] font-black uppercase tracking-widest text-gray-300 hover:border-purple-600 hover:text-white disabled:opacity-30"
   >
     [ ← Tutti gli album ]
@@ -398,7 +398,7 @@
         [checked]="allSelected()"
         [indeterminate]="selected().size > 0 && !allSelected()"
         (change)="toggleSelectAll()"
-        [disabled]="!filteredPhotos().length || !!deleting()"
+        [disabled]="!filteredPhotos().length || !!bulk()"
         class="w-5 h-5 accent-purple-600"
       />
       Seleziona tutto ({{ filteredPhotos().length }})
@@ -409,7 +409,7 @@
       </span>
     }
     <span class="flex-1"></span>
-    @if (selected().size && !deleting()) {
+    @if (selected().size && !bulk()) {
       <button
         type="button"
         (click)="clearSelection()"
@@ -424,22 +424,46 @@
       >
         Elimina selezionate ({{ selected().size }})
       </button>
+      <!-- cambia la serata collegata a tutte le selezionate -->
+      <div class="flex flex-wrap items-center gap-2 basis-full sm:basis-auto">
+        <label for="move-to" class="sr-only">Serata da collegare alle foto selezionate</label>
+        <select
+          id="move-to"
+          [ngModel]="moveTo()"
+          (ngModelChange)="moveTo.set($event)"
+          class="enp-input-sm sm:w-64"
+        >
+          <option [ngValue]="undefined" disabled>— Collega a serata —</option>
+          <option [ngValue]="null">— Nessuna serata —</option>
+          @for (event of archiveEvents(); track event.id) {
+            <option [ngValue]="event.id">{{ event.vol }} — {{ event.name }}</option>
+          }
+        </select>
+        <button
+          type="button"
+          (click)="moveSelected()"
+          [disabled]="moveTo() === undefined"
+          class="bg-purple-600 px-4 py-2 text-[10px] font-black uppercase tracking-widest text-white hover:bg-white hover:text-black disabled:opacity-40"
+        >
+          Edit ({{ selected().size }})
+        </button>
+      </div>
     }
   </div>
 
-  @if (deleting(); as d) {
-    <div class="flex items-end gap-4 border border-red-600/50 px-4 py-3 mb-6">
+  @if (bulk(); as d) {
+    <div class="flex items-end gap-4 border px-4 py-3 mb-6" [class]="d.color === 'red' ? 'border-red-600/50' : 'border-purple-600/50'">
       <app-progress-bar
         class="flex-1"
-        text="Eliminazione"
-        label="Eliminazione delle foto selezionate"
-        color="red"
+        [text]="d.text"
+        [label]="d.text + ' delle foto selezionate'"
+        [color]="d.color"
         [done]="d.done"
         [total]="d.total"
       />
       <button
         type="button"
-        (click)="stopDelete()"
+        (click)="stopBulkAction()"
         class="border border-white/20 px-4 py-2 text-[10px] font-black uppercase tracking-widest text-gray-300 hover:text-white"
       >
         [ STOP ]
@@ -572,7 +596,7 @@
             type="checkbox"
             [checked]="selected().has(photo.id)"
             (change)="toggleSelected(photo.id)"
-            [disabled]="!!deleting()"
+            [disabled]="!!bulk()"
             [attr.aria-label]="'Seleziona ' + (photo.originalName || photoTitle(photo) || 'la foto ' + photo.id)"
             class="absolute top-2 left-2 z-10 w-5 h-5 accent-purple-600 cursor-pointer"
           />

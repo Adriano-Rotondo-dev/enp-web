@@ -1,6 +1,6 @@
 import { Component, OnDestroy, computed, input, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { PhotoAlbum, albumDate } from '../../utils/albums';
+import { PhotoAlbum, albumDate, albumSlug } from '../../utils/albums';
 import { LoaderComponent } from '../../components/loader/loader';
 
 const SLIDES = 5;
@@ -14,7 +14,7 @@ const EVERY_MS = 1200;
   imports: [RouterLink, LoaderComponent],
   template: `
     <a
-      [routerLink]="['/archivio-foto', album().event.id]"
+      [routerLink]="['/archivio-foto', slug()]"
       (mouseenter)="start()"
       (mouseleave)="stop()"
       [attr.aria-label]="'Apri l\\'album ' + album().event.vol + ' ' + album().event.name + ', ' + album().photos.length + ' foto'"
@@ -67,6 +67,7 @@ export class AlbumCardComponent implements OnDestroy {
 
   slides = computed(() => this.album().photos.slice(0, SLIDES).map(p => p.thumbUrl || p.url));
   date = computed(() => albumDate(this.album().event));
+  slug = computed(() => albumSlug(this.album().event));
   current = signal(0);
   hovered = signal(false);
   playing = signal(false);

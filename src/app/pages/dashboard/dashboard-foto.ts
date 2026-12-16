@@ -1,5 +1,5 @@
 import { Component, inject, signal, computed } from '@angular/core';
-import { EMPTY, catchError, concatMap, defer, from, tap } from 'rxjs';
+import { EMPTY, Observable, catchError, concatMap, defer, from, tap } from 'rxjs';
 import { FormsModule } from '@angular/forms';
 import { EventService } from '../../services/event.service';
 import { ToastService } from '../../services/toast.service';
@@ -223,6 +223,7 @@ export class DashboardFotoComponent {
   openPhotoAlbum(album: number | 'non-collegate' | 'tutte' | null) {
     this.openAlbum.set(album);
     this.editingPhoto.set(null);
+    this.moveTo.set(undefined);
     this.resetPhotoFilters();
   }
 
@@ -247,8 +248,11 @@ export class DashboardFotoComponent {
     const list = this.filteredPhotos();
     return list.length > 0 && list.every(p => this.selected().has(p.id));
   });
-  deleting = signal<{ done: number; total: number } | null>(null);
-  private stopDeleting = false;
+  // operazione in corso sulle foto selezionate (eliminazione o cambio serata)
+  bulk = signal<{ text: string; color: 'purple' | 'red'; done: number; total: number } | null>(null);
+  private stopBulk = false;
+  // serata scelta per "Collega": undefined = non ancora scelta, null = nessuna serata
+  moveTo = signal<number | null | undefined>(undefined);
 
   toggleSelected(id: number) {
     if (this.selected().has(id)) this.unselect(id);
@@ -267,38 +271,55 @@ export class DashboardFotoComponent {
     this.selected.set(this.allSelected() ? new Set() : new Set(this.filteredPhotos().map(p => p.id)));
   }
 
-  // una foto alla volta con l'eliminazione già esistente; al primo errore si ferma
   deleteSelected() {
-    const ids = [...this.selected()];
-    if (!ids.length || this.deleting()) return;
-    if (!confirm(`Eliminare definitivamente ${ids.length} foto? Non si può annullare.`)) return;
-    this.stopDeleting = false;
-    this.deleting.set({ done: 0, total: ids.length });
+    const n = this.selected().size;
+    if (!n || !confirm(`Eliminare definitivamente ${n} foto? Non si può annullare.`)) return;
+    this.runOnSelected('Eliminazione', 'red', 'eliminate', 'Eliminazione non riuscita', p => this.eventService.deletePhoto(p.id));
+  }
+
+  // cambia la serata collegata a tutte le foto selezionate (null = nessuna serata)
+  moveSelected() {
+    const eventId = this.moveTo();
+    if (eventId === undefined) return;
+    this.runOnSelected('Collegamento', 'purple', 'aggiornate', 'Collegamento non riuscito',
+      p => this.eventService.updatePhoto(this.withEvent(p, eventId)), () => this.eventService.loadPhotos().subscribe());
+  }
+
+  // una foto alla volta con le chiamate già esistenti; al primo errore o con STOP si ferma
+  private runOnSelected(
+    text: string, color: 'purple' | 'red', doneWord: string, errorMsg: string,
+    action: (photo: EnpPhoto) => Observable<unknown>, after?: () => void
+  ) {
+    const list = this.photos().filter(p => this.selected().has(p.id));
+    if (!list.length || this.bulk()) return;
+    this.stopBulk = false;
+    this.bulk.set({ text, color, done: 0, total: list.length });
     let failed = false;
-    from(ids).pipe(
-      concatMap(id => defer(() => this.stopDeleting || failed ? EMPTY : this.eventService.deletePhoto(id)).pipe(
+    from(list).pipe(
+      concatMap(photo => defer(() => this.stopBulk || failed ? EMPTY : action(photo)).pipe(
         tap(() => {
-          this.deleting.update(d => d && { ...d, done: d.done + 1 });
-          this.unselect(id);
+          this.bulk.update(b => b && { ...b, done: b.done + 1 });
+          this.unselect(photo.id);
         }),
         catchError(err => {
           failed = true;
-          this.toast.apiError(err, 'Eliminazione non riuscita');
+          this.toast.apiError(err, errorMsg);
           return EMPTY;
         })
       ))
     ).subscribe({
       complete: () => {
-        const done = this.deleting()?.done ?? 0;
-        this.deleting.set(null);
-        if (!failed) this.toast.success(`${done} foto eliminate${this.stopDeleting ? ' (interrotto)' : ''}`);
+        const done = this.bulk()?.done ?? 0;
+        this.bulk.set(null);
+        if (!failed) this.toast.success(`${done} foto ${doneWord}${this.stopBulk ? ' (interrotto)' : ''}`);
         this.eventService.loadEventTypes().subscribe(); // conteggi delle tipologie
+        after?.();
       }
     });
   }
 
-  stopDelete() {
-    this.stopDeleting = true;
+  stopBulkAction() {
+    this.stopBulk = true;
   }
 
   showMorePhotos() {
@@ -317,16 +338,17 @@ export class DashboardFotoComponent {
 
   // scegliendo una serata, tipologia e data vuote si completano con quelle della serata
   onEditPhotoEventChange(eventId: number | null) {
-    this.editingPhoto.update(p => {
-      if (!p) return p;
-      const next: EnpPhoto = { ...p, archiveEventId: eventId };
-      const serata = this.archiveEvents().find(e => e.id === eventId);
-      if (serata) {
-        if (next.eventTypeId == null && serata.eventTypeId != null) next.eventTypeId = serata.eventTypeId;
-        if (!next.eventDay && serata.eventDay) next.eventDay = serata.eventDay;
-      }
-      return next;
-    });
+    this.editingPhoto.update(p => p && this.withEvent(p, eventId));
+  }
+
+  private withEvent(photo: EnpPhoto, eventId: number | null): EnpPhoto {
+    const next: EnpPhoto = { ...photo, archiveEventId: eventId };
+    const serata = this.archiveEvents().find(e => e.id === eventId);
+    if (serata) {
+      if (next.eventTypeId == null && serata.eventTypeId != null) next.eventTypeId = serata.eventTypeId;
+      if (!next.eventDay && serata.eventDay) next.eventDay = serata.eventDay;
+    }
+    return next;
   }
 
   cancelEditPhoto() {

@@ -3,7 +3,7 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { EventService } from '../../services/event.service';
 import { EnpPhoto } from '../../models/event.model';
 import { PHOTO_PAGE_SIZE, photoDisplayTitle } from '../../utils/photo-filename';
-import { albumDate, photoAlbums } from '../../utils/albums';
+import { albumDate, albumSlug, photoAlbums } from '../../utils/albums';
 import { InstagramIconComponent } from '../../components/instagram-icon/instagram-icon';
 import { LoaderComponent } from '../../components/loader/loader';
 import { AlbumCardComponent } from './album-card';
@@ -50,13 +50,23 @@ export class ArchivioFotoComponent implements OnInit {
   status = this.eventService.photosStatus;
 
   // ─── ALBUM ───
-  // id della serata aperta (/archivio-foto/:id), null = elenco degli album
-  albumId = signal<number | null>(null);
+  // album aperto (/archivio-foto/:album): titolo_gg_mm_aaaa, o l'id dei vecchi link; null = elenco degli album
+  albumKey = signal<string | null>(null);
   private allAlbums = computed(() => photoAlbums(this.archiveEvents(), this.allPhotos()));
   // nell'elenco solo le serate con almeno una foto
   albums = computed(() => this.allAlbums().filter(a => a.photos.length)); // l'album compare con la prima foto
-  album = computed(() => this.allAlbums().find(a => a.event.id === this.albumId()) ?? null);
+  album = computed(() => {
+    const key = this.albumKey();
+    return this.allAlbums().find(a => albumSlug(a.event) === key || String(a.event.id) === key) ?? null;
+  });
   albumDate = albumDate;
+  // vecchi indirizzi (id o ?eventId=): appena l'album è trovato si passa a quello con titolo e data
+  private fixUrl = effect(() => {
+    const album = this.album();
+    if (album && this.albumKey() !== albumSlug(album.event)) {
+      this.router.navigate(['/archivio-foto', albumSlug(album.event)], { replaceUrl: true });
+    }
+  });
   // foto dell'album aperto, nell'ordine del backend
   photos = computed(() => this.album()?.photos ?? []);
   // serate ancora in caricamento: l'album non si può ancora cercare
@@ -67,7 +77,7 @@ export class ArchivioFotoComponent implements OnInit {
   // ─── MOSTRA ALTRE ───
   // torna al primo blocco a ogni cambio di album
   visibleCount = linkedSignal({
-    source: this.albumId,
+    source: this.albumKey,
     computation: () => PHOTO_PAGE_SIZE
   });
   visiblePhotos = computed(() => this.photos().slice(0, this.visibleCount()));
@@ -81,13 +91,9 @@ export class ArchivioFotoComponent implements OnInit {
     if (this.status() !== 'ready') this.eventService.loadPhotos().subscribe();
     if (this.eventService.archiveStatus() !== 'ready') this.eventService.loadArchiveEvents().subscribe();
 
-    this.route.paramMap.subscribe(params => {
-      const id = Number(params.get('id'));
-      this.albumId.set(id > 0 ? id : null);
-    });
-    // vecchi link ?eventId= (prima degli album): portano all'album della serata
-    const oldId = Number(this.route.snapshot.queryParamMap.get('eventId'));
-    if (oldId > 0) this.router.navigate(['/archivio-foto', oldId], { replaceUrl: true });
+    // vecchi link ?eventId= (prima degli album): aprono l'album, poi l'indirizzo si corregge da solo
+    const oldId = this.route.snapshot.queryParamMap.get('eventId');
+    this.route.paramMap.subscribe(params => this.albumKey.set(params.get('album') ?? oldId));
   }
 
   // ─── LIGHTBOX ───

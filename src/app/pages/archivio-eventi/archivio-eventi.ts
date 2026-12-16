@@ -2,6 +2,7 @@ import { Component, inject, OnInit, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { EventService } from '../../services/event.service';
 import { LoaderComponent } from '../../components/loader/loader';
+import { albumSlug } from '../../utils/albums';
 
 @Component({
   selector: 'app-archivio-eventi',
@@ -11,6 +12,7 @@ import { LoaderComponent } from '../../components/loader/loader';
 export class ArchivioEventiComponent implements OnInit {
   private eventService = inject(EventService);
   status = this.eventService.archiveStatus;
+  albumSlug = albumSlug;
 
   events = this.eventService.archiveEvents; // già in ordine di data dal backend
 
