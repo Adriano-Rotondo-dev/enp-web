@@ -17,6 +17,7 @@ export class App {
   private meta = inject(Meta);
   // host canonico del sito (apex, senza www)
   private readonly siteUrl = 'https://emonightpalermo.it';
+  private lastPath = '';
 
   constructor(){
     //con il constructor ascoltiamo i cambi di route
@@ -26,6 +27,10 @@ export class App {
     ).subscribe((event)=>{
       this.updateCanonical(event.urlAfterRedirects);
       this.updateRobots();
+      // in cima solo cambiando pagina: con il solo ?foto= (foto aperta in galleria) si resta dove si è
+      const path = event.urlAfterRedirects.split(/[?#]/)[0];
+      if (path === this.lastPath) return;
+      this.lastPath = path;
       // transizione smooth e non scattosa
       window.scrollTo({ top: 0, behavior: 'smooth' });
     })

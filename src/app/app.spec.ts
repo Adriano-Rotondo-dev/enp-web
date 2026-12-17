@@ -31,4 +31,18 @@ describe('App', () => {
     expect(robots()).toBeNull();
     expect(document.title).toBe('Chi siamo | Emo Night Palermo');
   });
+
+  it('torna in cima cambiando pagina, non aprendo una foto (?foto=)', async () => {
+    const scroll = vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
+    scroll.mockClear(); // spia condivisa con il test precedente
+    TestBed.createComponent(App);
+    const router = TestBed.inject(Router);
+    await router.navigateByUrl('/chi-siamo');
+    expect(scroll).toHaveBeenCalledTimes(1);
+    await router.navigateByUrl('/chi-siamo?foto=abc');
+    await router.navigateByUrl('/chi-siamo');
+    expect(scroll).toHaveBeenCalledTimes(1);
+    await router.navigateByUrl('/legal');
+    expect(scroll).toHaveBeenCalledTimes(2);
+  });
 });
