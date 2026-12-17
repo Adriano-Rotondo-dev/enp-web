@@ -3,7 +3,7 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { EventService } from '../../services/event.service';
 import { EnpPhoto } from '../../models/event.model';
 import { PHOTO_PAGE_SIZE, photoDisplayTitle } from '../../utils/photo-filename';
-import { albumDate, albumSlug, photoAlbums } from '../../utils/albums';
+import { albumDate, albumSlug, photoAlbums, photoSlug } from '../../utils/albums';
 import { InstagramIconComponent } from '../../components/instagram-icon/instagram-icon';
 import { LoaderComponent } from '../../components/loader/loader';
 import { AlbumCardComponent } from './album-card';
@@ -37,6 +37,22 @@ export class ArchivioFotoComponent implements OnInit {
   selectedPhoto = signal<EnpPhoto | null>(null);
   private lightbox = viewChild<ElementRef<HTMLDialogElement>>('lightbox');
   private openLightbox = effect(() => this.lightbox()?.nativeElement.showModal());
+  // ?foto= del link aperto: la foto si apre appena l'album è caricato
+  private linkedPhoto: string | null = null;
+  // l'indirizzo segue la foto aperta (?foto=slug), senza aggiungere voci alla cronologia
+  private photoUrl = effect(() => {
+    const photo = this.selectedPhoto();
+    const list = this.photos();
+    if (!this.album()) return;
+    const key = this.linkedPhoto;
+    this.linkedPhoto = null;
+    const linked = key ? list.find(p => photoSlug(p) === key) : undefined;
+    if (linked) return this.selectedPhoto.set(linked);
+    const foto = photo ? photoSlug(photo) : null;
+    if (this.route.snapshot.queryParamMap.get('foto') !== foto) {
+      this.router.navigate([], { relativeTo: this.route, queryParams: { foto }, replaceUrl: true });
+    }
+  });
 
   // foto già arrivate (o fallite): sulle altre resta il loader
   loaded = signal(new Set<number>());
@@ -93,6 +109,7 @@ export class ArchivioFotoComponent implements OnInit {
 
     // vecchi link ?eventId= (prima degli album): aprono l'album, poi l'indirizzo si corregge da solo
     const oldId = this.route.snapshot.queryParamMap.get('eventId');
+    this.linkedPhoto = this.route.snapshot.queryParamMap.get('foto');
     this.route.paramMap.subscribe(params => this.albumKey.set(params.get('album') ?? oldId));
   }
 
@@ -103,6 +120,21 @@ export class ArchivioFotoComponent implements OnInit {
 
   closePhoto() {
     this.selectedPhoto.set(null);
+  }
+
+  // telefono: menu di condivisione; PC: copia il link (dentro il dialog un toast resterebbe sotto)
+  shareLabel = signal('[ CONDIVIDI_FOTO ]');
+  async sharePhoto(photo: EnpPhoto) {
+    const album = this.album();
+    if (!album) return;
+    const url = `${location.origin}/archivio-foto/${albumSlug(album.event)}?foto=${photoSlug(photo)}`;
+    if (navigator.share && matchMedia('(pointer: coarse)').matches) {
+      await navigator.share({ title: `${album.event.name} | Emo Night Palermo`, url }).catch(() => {}); // annullata dall'utente
+      return;
+    }
+    const copied = await navigator.clipboard?.writeText(url).then(() => true, () => false);
+    this.shareLabel.set(copied ? '[ LINK_COPIATO ]' : '[ COPIA_NON_RIUSCITA ]');
+    setTimeout(() => this.shareLabel.set('[ CONDIVIDI_FOTO ]'), 2000);
   }
 
   nextPhoto() { this.stepPhoto(1); }

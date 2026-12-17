@@ -27,6 +27,11 @@ export function albumSlug(event: ArchiveEvent): string {
   return d ? `${title}_${d}_${m}_${y}` : `${title}_${event.id}`;
 }
 
+/** Indirizzo della foto: 8 caratteri del nome casuale del file (photo_9e2e82ce….jpg → 9e2e82ce) */
+export function photoSlug(photo: EnpPhoto): string {
+  return (photo.url.split('/').pop() ?? '').replace(/^photo_/, '').slice(0, 8);
+}
+
 /** Data dell'album: quella vera (gg.mm.aaaa), altrimenti quella mostrata in Past Nights */
 export function albumDate(event: ArchiveEvent): string {
   return formatDay(event.eventDay) || event.date;

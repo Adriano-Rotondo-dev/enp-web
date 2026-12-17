@@ -6,7 +6,7 @@ import { of } from 'rxjs';
 
 import { ArchivioFotoComponent } from './archivio-foto';
 import { ArchiveEvent, EnpPhoto } from '../../models/event.model';
-import { albumSlug } from '../../utils/albums';
+import { albumSlug, photoSlug } from '../../utils/albums';
 import { EventService } from '../../services/event.service';
 
 const PHOTOS: EnpPhoto[] = [
@@ -199,10 +199,36 @@ describe('ArchivioFotoComponent - indirizzi degli album', () => {
     service.archiveEvents.set(EVENTS);
     service.archiveStatus.set('ready');
     service.photosStatus.set('ready');
+    service.photos.set([SHARED]);
     const fixture = TestBed.createComponent(ArchivioFotoComponent);
     await fixture.whenStable();
-    return { component: fixture.componentInstance, navigate };
+    return { component: fixture.componentInstance, fixture, navigate };
   }
+  const SHARED: EnpPhoto = { ...PHOTOS[1], url: 'https://x/uploads/photos/photo_9e2e82ce95a26c45.jpg' };
+  const photoUrl = (foto: string | null) => expect.objectContaining({ queryParams: { foto }, replaceUrl: true });
+
+  it('lo slug della foto sono 8 caratteri del nome casuale del file', () => {
+    expect(photoSlug(SHARED)).toBe('9e2e82ce');
+  });
+
+  it('il link ?foto= apre l\'album con quella foto già aperta', async () => {
+    const { component, navigate } = await open({ album: 'xmasnight_24_12_2025' }, { foto: '9e2e82ce' });
+    expect(component.selectedPhoto()?.id).toBe(2);
+    expect(navigate).not.toHaveBeenCalled();
+  });
+
+  it('una foto che non esiste più apre solo l\'album e toglie ?foto=', async () => {
+    const { component, navigate } = await open({ album: 'xmasnight_24_12_2025' }, { foto: 'eliminata' });
+    expect(component.selectedPhoto()).toBeNull();
+    expect(navigate).toHaveBeenCalledWith([], photoUrl(null));
+  });
+
+  it('aprendo una foto l\'indirizzo prende il suo slug', async () => {
+    const { component, fixture, navigate } = await open({ album: 'xmasnight_24_12_2025' });
+    component.openPhoto(SHARED);
+    await fixture.whenStable();
+    expect(navigate).toHaveBeenCalledWith([], photoUrl('9e2e82ce'));
+  });
 
   it('titolo tutto unito + _gg_mm_aaaa, senza accenti e simboli', () => {
     expect(albumSlug({ ...EVENTS[0], name: 'EMO XMAS NIGHT : Nu Metal Edition', eventDay: '2026-12-11' })).toBe('emoxmasnightnumetaledition_11_12_2026');
