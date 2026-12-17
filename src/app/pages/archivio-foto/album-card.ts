@@ -43,15 +43,15 @@ const EVERY_MS = 1200;
           }
         </div>
       }
-      <!-- sul telefono il passaggio del mouse non esiste: titolo e data sempre visibili -->
+      <!-- titolo e data sempre visibili -->
       <div
-        class="absolute inset-0 bg-linear-to-t from-black via-transparent to-transparent opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 pointer-coarse:opacity-100 transition-all duration-300 flex flex-col justify-end p-6"
+        class="absolute inset-0 bg-linear-to-t from-black via-transparent to-transparent flex flex-col justify-end p-6"
       >
         <span class="text-purple-500 font-black text-xs uppercase tracking-widest mb-1">
           // {{ album().event.vol }} · {{ album().photos.length }} foto
         </span>
         <h3
-          class="text-white font-black text-3xl uppercase tracking-tighter transform translate-y-4 group-hover:translate-y-0 pointer-coarse:translate-y-0 transition-transform duration-500"
+          class="text-white font-black text-3xl uppercase tracking-tighter"
         >
           {{ album().event.name }}
         </h3>
