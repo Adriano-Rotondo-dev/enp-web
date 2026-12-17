@@ -174,11 +174,19 @@
         ←
       </button>
 
-      <img
-        [src]="selectedPhoto()!.url"
-        [alt]="photoTitle(selectedPhoto()!) || 'Foto Emo Night Palermo'"
-        class="max-h-[70vh] w-auto object-contain border border-white/10"
-      />
+      <div class="relative grid place-items-center min-h-[30vh]">
+        <img
+          [src]="selectedPhoto()!.url"
+          [alt]="photoTitle(selectedPhoto()!) || 'Foto Emo Night Palermo'"
+          (load)="fullLoaded.set(true)"
+          (error)="fullLoaded.set(true)"
+          class="max-h-[70vh] w-auto object-contain border border-white/10"
+          [class.invisible]="!fullLoaded()"
+        />
+        @if (!fullLoaded()) {
+          <app-loader size="sm" class="absolute inset-0 grid place-items-center" />
+        }
+      </div>
 
       <!-- Download della foto aperta -->
       <a

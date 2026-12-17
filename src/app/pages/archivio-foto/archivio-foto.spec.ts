@@ -166,6 +166,27 @@ describe('ArchivioFotoComponent', () => {
     expect(el.querySelector('dialog')).toBeNull();
   });
 
+  it('cambiando foto nasconde la precedente e mostra il loader finché la nuova non è arrivata', async () => {
+    component.archiveEvents.set(EVENTS);
+    component.allPhotos.set(PHOTOS.map(p => ({ ...p, archiveEventId: 5 })));
+    component.albumKey.set('emonight_17_10_2026');
+    component.openPhoto(PHOTOS[0]);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    const dialog = (): HTMLDialogElement => fixture.nativeElement.querySelector('dialog');
+    const img = () => dialog().querySelector<HTMLImageElement>('img:not(app-loader img)')!;
+    expect(dialog().querySelector('app-loader')).not.toBeNull();
+    img().dispatchEvent(new Event('load'));
+    await fixture.whenStable();
+    expect(dialog().querySelector('app-loader')).toBeNull();
+    expect(img().classList).not.toContain('invisible');
+    component.nextPhoto();
+    await fixture.whenStable();
+    expect(img().getAttribute('src')).toBe('b');
+    expect(img().classList).toContain('invisible');
+    expect(dialog().querySelector('app-loader')).not.toBeNull();
+  });
+
   it('nel lightbox mostra il pulsante per scaricare la foto', async () => {
     component.archiveEvents.set(EVENTS);
     component.allPhotos.set(PHOTOS);

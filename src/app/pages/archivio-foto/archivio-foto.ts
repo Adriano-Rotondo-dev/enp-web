@@ -37,6 +37,16 @@ export class ArchivioFotoComponent implements OnInit {
   selectedPhoto = signal<EnpPhoto | null>(null);
   private lightbox = viewChild<ElementRef<HTMLDialogElement>>('lightbox');
   private openLightbox = effect(() => this.lightbox()?.nativeElement.showModal());
+  // foto intera arrivata: finché è false si vede il loader al posto della foto precedente
+  fullLoaded = linkedSignal({ source: this.selectedPhoto, computation: () => false });
+  // shortcut: scarica in anticipo la foto prima e dopo (~2 foto in più per foto aperta); se il traffico su Altervista diventa un problema, togliere questo effect
+  private preloadNeighbours = effect(() => {
+    const current = this.selectedPhoto();
+    const list = this.photos();
+    const idx = current ? list.findIndex(p => p.id === current.id) : -1;
+    if (idx < 0 || list.length < 2) return;
+    for (const delta of [1, -1]) new Image().src = list[(idx + delta + list.length) % list.length].url;
+  });
   // ?foto= del link aperto: la foto si apre appena l'album è caricato
   private linkedPhoto: string | null = null;
   // l'indirizzo segue la foto aperta (?foto=slug), senza aggiungere voci alla cronologia
