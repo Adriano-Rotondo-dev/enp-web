@@ -186,7 +186,7 @@ describe('ArchivioFotoComponent', () => {
 });
 
 describe('ArchivioFotoComponent - indirizzi degli album', () => {
-  async function open(params: Record<string, string>, query: Record<string, string> = {}) {
+  async function open(params: Record<string, string>, query: Record<string, string> = {}, photosReady = true) {
     await TestBed.configureTestingModule({
       imports: [ArchivioFotoComponent],
       providers: [
@@ -198,8 +198,8 @@ describe('ArchivioFotoComponent - indirizzi degli album', () => {
     const service = TestBed.inject(EventService);
     service.archiveEvents.set(EVENTS);
     service.archiveStatus.set('ready');
-    service.photosStatus.set('ready');
-    service.photos.set([SHARED]);
+    service.photosStatus.set(photosReady ? 'ready' : 'loading');
+    if (photosReady) service.photos.set([SHARED]);
     const fixture = TestBed.createComponent(ArchivioFotoComponent);
     await fixture.whenStable();
     return { component: fixture.componentInstance, fixture, navigate };
@@ -213,6 +213,16 @@ describe('ArchivioFotoComponent - indirizzi degli album', () => {
 
   it('il link ?foto= apre l\'album con quella foto già aperta', async () => {
     const { component, navigate } = await open({ album: 'xmasnight_24_12_2025' }, { foto: '9e2e82ce' });
+    expect(component.selectedPhoto()?.id).toBe(2);
+    expect(navigate).not.toHaveBeenCalled();
+  });
+
+  it('il link ?foto= funziona anche se le foto arrivano dopo le serate', async () => {
+    const { component, fixture, navigate } = await open({ album: 'xmasnight_24_12_2025' }, { foto: '9e2e82ce' }, false);
+    const service = TestBed.inject(EventService);
+    service.photos.set([SHARED]);
+    service.photosStatus.set('ready');
+    await fixture.whenStable();
     expect(component.selectedPhoto()?.id).toBe(2);
     expect(navigate).not.toHaveBeenCalled();
   });

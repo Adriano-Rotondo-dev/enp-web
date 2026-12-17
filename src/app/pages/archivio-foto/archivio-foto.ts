@@ -43,7 +43,8 @@ export class ArchivioFotoComponent implements OnInit {
   private photoUrl = effect(() => {
     const photo = this.selectedPhoto();
     const list = this.photos();
-    if (!this.album()) return;
+    // le serate possono arrivare prima delle foto: senza attendere, l'album sembrerebbe vuoto
+    if (this.loading() || !this.album()) return;
     const key = this.linkedPhoto;
     this.linkedPhoto = null;
     const linked = key ? list.find(p => photoSlug(p) === key) : undefined;
