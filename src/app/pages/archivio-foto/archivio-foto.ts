@@ -124,7 +124,7 @@ export class ArchivioFotoComponent implements OnInit {
   }
 
   // telefono: menu di condivisione; PC: copia il link (dentro il dialog un toast resterebbe sotto)
-  shareLabel = signal('[ CONDIVIDI_FOTO ]');
+  shareLabel = signal('Condividi');
   async sharePhoto(photo: EnpPhoto) {
     const album = this.album();
     if (!album) return;
@@ -134,8 +134,8 @@ export class ArchivioFotoComponent implements OnInit {
       return;
     }
     const copied = await navigator.clipboard?.writeText(url).then(() => true, () => false);
-    this.shareLabel.set(copied ? '[ LINK_COPIATO ]' : '[ COPIA_NON_RIUSCITA ]');
-    setTimeout(() => this.shareLabel.set('[ CONDIVIDI_FOTO ]'), 2000);
+    this.shareLabel.set(copied ? 'Link copiato' : 'Copia non riuscita');
+    setTimeout(() => this.shareLabel.set('Condividi'), 2000);
   }
 
   nextPhoto() { this.stepPhoto(1); }
