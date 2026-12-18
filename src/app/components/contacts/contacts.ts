@@ -1,6 +1,6 @@
 import { Component, inject, signal } from '@angular/core';
 import { ToastService } from '../../services/toast.service';
-import { INSTAGRAM_URL } from '../../utils/links';
+import { SOCIALS } from '../../utils/links';
 @Component({
   selector: 'app-contacts',
   templateUrl: './contacts.html'
@@ -8,13 +8,7 @@ import { INSTAGRAM_URL } from '../../utils/links';
 export class ContactsComponent {
   private toast = inject(ToastService)
 
-  socials = [
-    { name: 'Instagram', link: INSTAGRAM_URL, handle: '@emonightpalermo' },
-    { name: 'TikTok', link: 'https://www.tiktok.com/@emonightpalermo', handle: '@emonightpalermo' },
-    // Telegram nascosto finché non c'è il link reale al canale
-    // { name: 'Telegram', link: '', handle: 'Emo Night Palermo' },
-    { name: 'Whatsapp', link: 'https://chat.whatsapp.com/Cr2lbpKJHzfI8sHTtbxB0r', handle: 'Emo Night Palermo' }
-  ];
+  socials = SOCIALS;
 
   faqs = [
     { question: 'A che ora si inizia?', answer: 'Solitamente alle 21:30. Controlla le info del prossimo evento!' },

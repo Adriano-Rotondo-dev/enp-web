@@ -1,7 +1,12 @@
 # Enp-web
 
-Frontend Angular per **Emo Night Palermo** — sito pubblico e pannello admin per la gestione dell'evento.  
+Frontend Angular per **Emo Night Palermo** — sito pubblico e pannello admin per la gestione dell'evento.
+Online su [emonightpalermo.it](https://emonightpalermo.it). Design e sviluppo: **PillsInPieces**.
+
 Progetto companion: [enp-backend](https://github.com/Adriano-Rotondo-dev/enp-backend/blob/main/README.md)
+
+> **Licenza:** codice pubblicato solo in lettura, tutti i diritti riservati. Vedi [LICENSE](LICENSE).
+
 ---
 
 ## Stack
@@ -28,6 +33,7 @@ src/app/
 │   ├── loader/             # Loader "Amp Pulse" (pagine, immagini, salvataggi)
 │   ├── navbar/             # Navbar globale
 │   ├── not-found/          # Pagina 404
+│   ├── progress-bar/       # Barra di avanzamento della dashboard (caricamento, Edit, eliminazione)
 │   └── toast/              # Componente toast notifiche
 ├── auth-guard.ts           # Protezione route dashboard
 ├── interceptors/
@@ -36,7 +42,7 @@ src/app/
 │   └── event.model.ts      # Interfacce TypeScript
 ├── pages/
 │   ├── archivio-eventi/    # Pagina pubblica eventi passati
-│   ├── archivio-foto/      # Galleria pubblica ad album (uno per serata), pagina album e lightbox
+│   ├── archivio-foto/      # Galleria pubblica ad album: copertine (album-card.ts), pagina album e lightbox
 │   ├── chi-siamo/          # Pagina crew
 │   ├── dashboard/          # Pannello admin (lazy loaded, auth guard): cornice + una scheda per file
 │   │                       #   dashboard-evento / dashboard-programmazione / dashboard-archivio / dashboard-foto
@@ -48,6 +54,8 @@ src/app/
 │   ├── event.service.ts    # Tutti i dati dell'app (segnali centrali)
 │   └── toast.service.ts    # Gestione notifiche toast
 └── utils/
+    ├── albums.ts           # Album per serata e indirizzi leggibili (albumSlug, photoSlug, albumDate)
+    ├── links.ts            # Link fissi (Instagram)
     ├── photo-filename.ts   # Regole del nome file PREFISSO-GGMMAAAA-NNN (identiche al backend)
     └── thumbnail.ts        # Miniatura JPG creata nel browser prima del caricamento
 ```
@@ -69,6 +77,14 @@ ng serve
 
 L'app gira su `http://localhost:4200`.
 
+### Test
+
+```bash
+npx ng test --watch=false
+```
+
+128 test (Vitest), uno o più file `.spec.ts` accanto a ogni componente.
+
 ### Connessione al backend
 
 In `src/environments/environment.ts`:
@@ -79,11 +95,11 @@ export const environment = {
 };
 ```
 
-Per la produzione, aggiorna `src/environments/environment.prod.ts`:
+In produzione si usa `src/environments/environment.prod.ts`:
 ```typescript
 export const environment = {
   production: true,
-  apiUrl: 'https://tuo-dominio.it/api/public'
+  apiUrl: 'https://enpback.altervista.org/backend/public'
 };
 ```
 
@@ -97,7 +113,7 @@ export const environment = {
 | `/prossimo-evento` | ProssimoEventoComponent | — |
 | `/archivio-eventi` | ArchivioEventiComponent | — |
 | `/archivio-foto` | ArchivioFotoComponent | — |
-| `/archivio-foto/:id` | ArchivioFotoComponent (album della serata) | — |
+| `/archivio-foto/:album` | ArchivioFotoComponent (album della serata) | — |
 | `/chi-siamo` | ChiSiamoComponent | — |
 | `/contact-us` | ContactsComponent | — |
 | `/legal` | PrivacyPolicyComponent | — |
@@ -107,6 +123,13 @@ export const environment = {
 | `/**` | redirect → `/404` | — |
 
 La dashboard è lazy loaded con `loadComponent`. Ogni route ha il suo `title`; quelle con `data: { noindex: true }` (staff, privacy, 404) non vengono indicizzate.
+
+**Indirizzi della galleria** (`utils/albums.ts`), senza id del database:
+- album: titolo tutto unito, minuscolo, senza accenti e simboli, più `_gg_mm_aaaa` → `/archivio-foto/emoxmasnightnumetaledition_11_12_2026`. Senza data vera resta l'id (`_21`). Se cambiano titolo o data della serata, cambia anche l'indirizzo;
+- foto: `?foto=` con i primi 8 caratteri del nome casuale del file → `?foto=5b5b2384`;
+- i vecchi link (`/archivio-foto/21`, `?eventId=21`) aprono l'album e l'indirizzo si corregge da solo.
+
+**Scroll:** cambiando pagina si torna in cima; se cambia solo `?foto=` (apertura o chiusura di una foto) la pagina resta dov'è (`app.ts`).
 
 ---
 
@@ -180,21 +203,25 @@ La vista è `EventViewComponent` (`app-event-view`), la stessa usata dalla dashb
 
 ### `ArchivioEventiComponent`
 Lista di tutte le serate passate, dalla più recente; quelle senza "Data Serata" stanno in fondo. Sopra ogni poster resta il loader finché l'immagine non è arrivata. Per ogni evento mostra tre bottoni condizionali:
-- **Gallery** — sempre visibile, naviga all'album `/archivio-foto/{id}`
+- **Gallery** — sempre visibile, naviga all'album `/archivio-foto/{albumSlug}`
 - **Setlist** — visibile solo se `spotifyUrl` è presente, apre Spotify in nuova tab
 - **Live Music** — visibile solo se `liveMusicUrl` è presente, apre Instagram in nuova tab
 
 ### `ArchivioFotoComponent`
 Galleria ad album: un album per serata (titolo + data), dalla più recente, costruito con `photoAlbums()` in `utils/albums.ts`. Sul sito si vedono solo gli album con foto; le foto senza serata non compaiono. Non ci sono filtri pubblici.
 
-**Copertina (`AlbumCardComponent`, `album-card.ts`):** in bianco e nero; al passaggio del mouse si colora, si ingrandisce un poco e mostra volume, titolo, data e numero di foto. Dopo 2 secondi scorre tra le prime 5 foto (non parte con "riduci movimento"). Sul telefono titolo e data restano sempre visibili.
+**Copertina (`AlbumCardComponent`, `album-card.ts`):** volume, numero di foto, titolo e data sempre visibili. In bianco e nero; al passaggio del mouse si colora, si ingrandisce un poco e compare la linea viola. Dopo 2 secondi scorre tra le prime 5 foto (non parte con "riduci movimento").
 
-**Pagina album (`/archivio-foto/:id`):** titolo, data e foto della serata, 48 per volta (`PHOTO_PAGE_SIZE`) con "[ Mostra altre — X di N ]". I vecchi link `?eventId=` portano all'album. Sopra ogni foto resta il loader finché l'immagine non è arrivata.
+**Pagina album (`/archivio-foto/:album`):** titolo, data e foto della serata, 48 per volta (`PHOTO_PAGE_SIZE`) con "[ Mostra altre — X di N ]". Sopra ogni foto resta il loader finché l'immagine non è arrivata. Un album ancora senza foto (aperto da Past Nights) mostra l'icona animata con "Foto in arrivo!" e il link a Instagram; un indirizzo che non corrisponde a nessuna serata mostra "Album non trovato".
 
 **Lightbox:**
 - `<dialog>` nativo: si apre con click o Invio, frecce per scorrere, Esc o click fuori per chiudere
 - Mostra la foto intera e il nome del fotografo, se presente; la griglia usa invece le miniature (`thumbUrl`)
 - Navigazione prev/next in cerchio tra le foto dell'album
+- Cambiando foto, quella vecchia si nasconde subito e compare il loader piccolo finché la nuova non è arrivata (anche in caso di errore il loader sparisce)
+- Precarica in silenzio la foto precedente e la successiva, così le frecce sono quasi sempre istantanee. *Se Altervista desse problemi di traffico, è la prima cosa da togliere (`preloadNeighbours` in `archivio-foto.ts`).*
+- L'indirizzo segue la foto aperta (`?foto=…`, senza aggiungere voci alla cronologia): il link si può mandare e apre direttamente quella foto, anche se è oltre "Mostra altre"
+- **Condividi** (icona di condivisione): sul telefono apre il menu nativo, sul PC copia il link e mostra "Link copiato". L'anteprima su WhatsApp resta quella generale del sito (`og-image.jpg`)
 - Pulsante di download: `photos/download.php` restituisce un JPG con nome casuale (il backend converte WebP/PNG una sola volta e poi riusa la copia)
 
 ### `ContactsComponent`
@@ -253,7 +280,10 @@ Si apre dalla scheda 01. Contiene fino a 10 serate in preparazione, visibili sol
 - Invio un file alla volta con barra di avanzamento, STOP e riepilogo.
 - Per ogni foto il browser crea una miniatura JPG (lato lungo 1000 px) e la invia insieme all'originale.
 - Gestione ad album: prima "Foto non collegate", poi un album per serata (spenti quelli vuoti), in fondo "Tutte le foto" con i filtri Tipologia e Data. Blocchi da 48, modifica ed eliminazione.
-- Selezione: casella su ogni foto, "Seleziona tutto" (tutte le foto dell'album, anche quelle non ancora mostrate), "Elimina selezionate (N)". Le foto si eliminano una alla volta con `photos/delete.php`, con barra di avanzamento e STOP; al primo errore si ferma e le foto rimaste restano selezionate.
+- Selezione: casella su ogni foto, "Seleziona tutto" (tutte le foto dell'album, anche quelle non ancora mostrate), "Annulla selezione".
+- **Edit (N):** sposta le foto selezionate in un'altra serata, o le scollega con "Nessuna serata". Se a una foto mancano tipologia o data, prende quelle della nuova serata.
+- **Elimina selezionate (N):** elimina le foto selezionate.
+- Edit ed Elimina lavorano una foto alla volta (`photos/update.php` / `photos/delete.php`) con `app-progress-bar` (viola per Edit, rossa per Elimina) e STOP; al primo errore si fermano e le foto rimaste restano selezionate.
 
 ---
 
@@ -272,15 +302,21 @@ Metodi principali:
 |--------|-------------|
 | `loadNextEvent()` | Carica prossimo evento |
 | `updateNextEvent()` | Aggiorna evento e lineup |
+| `clearNextEvent()` | Svuota il prossimo evento ("Svuota info") |
+| `updateEventFlyer()` | Carica il flyer del prossimo evento |
 | `loadPlannedEvents()` | Carica gli eventi in programmazione |
+| `savePlannedEvent()` | Crea o aggiorna una serata in programmazione |
 | `promotePlannedEvent()` | Rende Prossimo Evento una serata programmata |
 | `deletePlannedEvent()` | Elimina una serata programmata |
 | `loadArchiveEvents()` | Carica storico serate |
 | `addToArchive()` | Aggiunge serata con upload poster |
 | `updateArchiveEvent()` | Aggiorna serata inclusi spotifyUrl e liveMusicUrl |
 | `deleteArchiveEvent()` | Elimina serata |
+| `loadEventTypes()` / `addEventType()` / `updateEventType()` / `deleteEventType()` | Tipologie evento |
 | `loadPhotos()` | Carica foto con JOIN archive_events |
 | `uploadPhoto()` | Carica foto e miniatura |
+| `uploadPhotos()` / `cancelUpload()` | Caricamento a lotti, un file alla volta, e STOP |
+| `photoDownloadUrl()` | Indirizzo di download JPG di una foto |
 | `updatePhoto()` | Aggiorna metadati + archive_event_id |
 | `deletePhoto()` | Elimina foto |
 
@@ -326,6 +362,8 @@ L'output viene generato in `dist/enp-web/browser`, che Vercel pubblica come sito
 - `src/index.html` contiene dentro `<app-root>` un loader con stile incorporato, visibile prima di CSS e JavaScript; Angular lo sostituisce quando la pagina è pronta.
 - Il font del logo (`public/fonts/AnotherDangerSlanted.otf`) e l'icona del loader sono precaricati con `<link rel="preload">`.
 
+Le build locali vanno fuori dalla repo: `npx ng build --output-path <cartella esterna>`.
+
 **Link condivisi:** `public/og-image.jpg` (1200×630) è l'anteprima sui social, uguale per tutte le pagine: WhatsApp e simili leggono solo `index.html`, senza eseguire JavaScript.
 
 **Dominio:** il dominio primario è `emonightpalermo.it`; `www.emonightpalermo.it` fa redirect 308 verso di esso (impostato in Vercel → Domains, non in `vercel.json`). Canonical, `og:url` e sitemap usano l'apex.
@@ -342,3 +380,10 @@ In sintesi:
 - le foto delle serate ritraggono persone e sono scaricabili: chi compare può chiederne la rimozione all'email del sito;
 - l'area staff (non citata in /legal perché riguarda solo lo staff) usa `sessionStorage` per il token; il backend conserva per 15 minuti l'hash degli IP dei tentativi di login falliti.
 
+---
+
+## Licenza e crediti
+
+- **Codice:** © 2024–2026 Adriano Rotondo (PillsInPieces), tutti i diritti riservati. La repo è pubblica solo per la consultazione: copiare o riusare il codice richiede un permesso scritto. Testo completo in [LICENSE](LICENSE).
+- **Contenuti:** nome, logo, poster e foto di Emo Night Palermo appartengono ai rispettivi titolari (staff, grafico, fotografo) e non sono coperti da alcun permesso di riuso. Nel sito: "© 2024–2026 Emo Night Palermo" nel footer e nel menu da telefono.
+- **Font `AnotherDangerSlanted`:** **da verificare** la licenza per uso commerciale sul web e per la presenza del file in una repo pubblica.
