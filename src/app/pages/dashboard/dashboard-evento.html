@@ -218,6 +218,9 @@
     <p class="text-[9px] uppercase text-gray-500 mt-3">
       Si aggiorna mentre scrivi. {{ planned() ? 'Sul sito non compare.' : 'Sul sito cambia solo dopo UPDATE_STAGE_INFO.' }}
     </p>
+    @if (!planned()) {
+      <app-dashboard-tema />
+    }
   </aside>
   </div>
 </div>

@@ -6,9 +6,10 @@ import { filter } from 'rxjs/operators' //filtro per eventi router
 import { NavbarComponent } from './components/navbar/navbar'; 
 import { FooterComponent } from './components/footer/footer'; 
 import { ToastComponent } from './components/toast/toast';
+import { SiteAnimationComponent } from './components/site-animation/site-animation';
 @Component({
   selector: 'app-root',
-  imports: [RouterOutlet, NavbarComponent, FooterComponent, ToastComponent],
+  imports: [RouterOutlet, NavbarComponent, FooterComponent, ToastComponent, SiteAnimationComponent],
   templateUrl: './app.html',
 })
 export class App {

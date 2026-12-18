@@ -5,11 +5,15 @@ import { tap, catchError, concatMap, finalize, map, toArray, switchMap, defaultI
 import { environment } from '../../environments/environment';
 import {
   NextEvent, ArchiveEvent, EnpPhoto, EventType, PhotoUploadMeta, UploadedPhoto, UploadProgress, UploadSummary,
-  emptyNextEvent
+  emptyNextEvent, SiteTheme
 } from '../models/event.model';
 import { makeThumbnail } from '../utils/thumbnail';
 
 export type LoadStatus = 'loading' | 'ready' | 'unavailable';
+export type SiteAnimation = 'snow' | 'sakura';
+
+// tema automatico: prefisso della tipologia della prossima serata -> animazione
+const AUTO_ANIMATION: Record<string, SiteAnimation> = { EMOXMAS: 'snow', EMOANIME: 'sakura' };
 
 @Injectable({ providedIn: 'root' })
 export class EventService {
@@ -30,6 +34,15 @@ export class EventService {
     if (isNaN(day.getTime())) return false;
     day.setHours(0, 0, 0, 0);
     return Date.now() < day.getTime() + 30 * 3600000;
+  });
+  // animazione da mostrare sul sito: scelta a mano, o automatica finché la serata non è conclusa
+  siteAnimation = computed<SiteAnimation | null>(() => {
+    const event = this.nextEvent();
+    if (this.nextEventStatus() !== 'ready' || event.animations === false) return null;
+    const theme = event.theme ?? 'auto';
+    if (theme === 'snow' || theme === 'sakura') return theme;
+    if (theme !== 'auto' || !this.hasUpcomingEvent()) return null;
+    return AUTO_ANIMATION[event.eventTypePrefix ?? ''] ?? null;
   });
   plannedEvents = signal<NextEvent[]>([]);
   archiveEvents = signal<ArchiveEvent[]>([]);
@@ -60,10 +73,19 @@ export class EventService {
     );
   }
 
+  saveSiteTheme(theme: SiteTheme, animations: boolean): Observable<unknown> {
+    return this.http.post(`${this.apiUrl}/site-theme.php`, { theme, animations }).pipe(
+      tap(() => this.nextEvent.update(event => ({ ...event, theme, animations })))
+    );
+  }
+
   updateNextEvent(event: NextEvent): Observable<any> {
     return this.http.post(`${this.apiUrl}/update-event.php`, event).pipe(
       tap(() => {
-        this.nextEvent.set(event);
+        // tema e animazioni si salvano a parte (site-theme.php): restano quelli attuali
+        const { theme, animations } = this.nextEvent();
+        const eventTypePrefix = this.eventTypes().find(t => t.id === event.eventTypeId)?.prefix ?? null;
+        this.nextEvent.set({ ...event, theme, animations, eventTypePrefix });
         this.nextEventStatus.set('ready');
       })
     );

@@ -17,8 +17,14 @@ export interface NextEvent {
   price?: number;         // prezzo del ticket in euro (0 = box Ticket nascosto)
   flyerUrl?: string | null; // flyer caricato dalla dashboard
   eventTypeId?: number | null; // tipologia (uso interno della dashboard, non mostrata sul sito)
+  eventTypePrefix?: string | null; // prefisso della tipologia, sceglie l'animazione automatica
+  theme?: SiteTheme;      // animazione del sito scelta in dashboard
+  animations?: boolean;   // interruttore delle animazioni
   lineup: Lineup[];
 }
+
+// 'auto' = dalla tipologia della prossima serata (vedi AUTO_ANIMATION in event.service.ts)
+export type SiteTheme = 'auto' | 'snow' | 'sakura' | 'none';
 
 export const emptyNextEvent = (): NextEvent => ({
   id: '', title: '', date: '', time: '', location: '', address: '', description: '', price: 0, flyerUrl: null,

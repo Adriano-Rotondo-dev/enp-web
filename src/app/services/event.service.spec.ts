@@ -21,6 +21,49 @@ describe('EventService - prossimo evento', () => {
     http = TestBed.inject(HttpTestingController);
   });
 
+  describe('animazione del sito', () => {
+    const future = new Date(Date.now() + 7 * 86400000);
+    const past = new Date(Date.now() - 3 * 86400000);
+    const load = (event: object) => {
+      service.loadNextEvent().subscribe();
+      http.expectOne(r => r.url.endsWith('/get-event.php')).flush(event);
+    };
+
+    it('automatica dalla tipologia: neve per Xmas, petali per Anime, niente per le altre', () => {
+      load({ ...eventOn(future), eventTypePrefix: 'EMOXMAS', theme: 'auto', animations: true });
+      expect(service.siteAnimation()).toBe('snow');
+      load({ ...eventOn(future), eventTypePrefix: 'EMOANIME', theme: 'auto', animations: true });
+      expect(service.siteAnimation()).toBe('sakura');
+      load({ ...eventOn(future), eventTypePrefix: 'EMONIGHT', theme: 'auto', animations: true });
+      expect(service.siteAnimation()).toBeNull();
+    });
+
+    it('automatica: si spegne a serata conclusa; prima della migrazione vale auto', () => {
+      load({ ...eventOn(past), eventTypePrefix: 'EMOXMAS', theme: 'auto', animations: true });
+      expect(service.siteAnimation()).toBeNull();
+      load({ ...eventOn(future), eventTypePrefix: 'EMOXMAS' });
+      expect(service.siteAnimation()).toBe('snow');
+    });
+
+    it('scelta a mano: vale anche senza serata; "nessuna" e animazioni spente la tolgono', () => {
+      load({ ...eventOn(past), eventTypePrefix: 'EMONIGHT', theme: 'sakura', animations: true });
+      expect(service.siteAnimation()).toBe('sakura');
+      load({ ...eventOn(future), eventTypePrefix: 'EMOXMAS', theme: 'none', animations: true });
+      expect(service.siteAnimation()).toBeNull();
+      load({ ...eventOn(future), eventTypePrefix: 'EMOXMAS', theme: 'snow', animations: false });
+      expect(service.siteAnimation()).toBeNull();
+    });
+
+    it('salvare tema e animazioni aggiorna subito il sito', () => {
+      load({ ...eventOn(future), eventTypePrefix: 'EMONIGHT', theme: 'auto', animations: true });
+      service.saveSiteTheme('snow', true).subscribe();
+      const req = http.expectOne(r => r.url.endsWith('/site-theme.php'));
+      expect(req.request.body).toEqual({ theme: 'snow', animations: true });
+      req.flush({ success: true });
+      expect(service.siteAnimation()).toBe('snow');
+    });
+  });
+
   it('non mostra eventi finché il backend non risponde', () => {
     expect(service.nextEventStatus()).toBe('loading');
     expect(service.hasUpcomingEvent()).toBe(false);
