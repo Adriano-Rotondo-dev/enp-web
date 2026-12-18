@@ -15,6 +15,14 @@ export type SiteAnimation = 'snow' | 'sakura';
 // tema automatico: prefisso della tipologia della prossima serata -> animazione
 const AUTO_ANIMATION: Record<string, SiteAnimation> = { EMOXMAS: 'snow', EMOANIME: 'sakura' };
 
+// animazione che ne risulta: scelta a mano, o automatica solo se la serata non è conclusa
+export function resolveAnimation(theme: SiteTheme, animations: boolean, prefix: string | null | undefined, upcoming: boolean): SiteAnimation | null {
+  if (!animations) return null;
+  if (theme === 'snow' || theme === 'sakura') return theme;
+  if (theme !== 'auto' || !upcoming) return null;
+  return AUTO_ANIMATION[prefix ?? ''] ?? null;
+}
+
 @Injectable({ providedIn: 'root' })
 export class EventService {
   // in produzione Angular sostituisce environment.ts con environment.prod.ts
@@ -38,11 +46,8 @@ export class EventService {
   // animazione da mostrare sul sito: scelta a mano, o automatica finché la serata non è conclusa
   siteAnimation = computed<SiteAnimation | null>(() => {
     const event = this.nextEvent();
-    if (this.nextEventStatus() !== 'ready' || event.animations === false) return null;
-    const theme = event.theme ?? 'auto';
-    if (theme === 'snow' || theme === 'sakura') return theme;
-    if (theme !== 'auto' || !this.hasUpcomingEvent()) return null;
-    return AUTO_ANIMATION[event.eventTypePrefix ?? ''] ?? null;
+    if (this.nextEventStatus() !== 'ready') return null;
+    return resolveAnimation(event.theme ?? 'auto', event.animations ?? true, event.eventTypePrefix, this.hasUpcomingEvent());
   });
   plannedEvents = signal<NextEvent[]>([]);
   archiveEvents = signal<ArchiveEvent[]>([]);

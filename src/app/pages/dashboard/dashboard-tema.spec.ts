@@ -12,6 +12,10 @@ describe('DashboardTemaComponent', () => {
     });
     const service = TestBed.inject(EventService);
     const http = TestBed.inject(HttpTestingController);
+    const fixtureLoading = TestBed.createComponent(DashboardTemaComponent);
+    await fixtureLoading.whenStable();
+    expect(fixtureLoading.nativeElement.querySelector('app-loader')).toBeTruthy(); // serata non ancora caricata
+    service.nextEventStatus.set('ready');
     service.nextEvent.update(e => ({ ...e, theme: 'sakura', animations: false }));
     const fixture = TestBed.createComponent(DashboardTemaComponent);
     await fixture.whenStable();
@@ -19,6 +23,7 @@ describe('DashboardTemaComponent', () => {
     const box: HTMLInputElement = fixture.nativeElement.querySelector('input[type=checkbox]');
     expect(select.value).toBe('sakura');
     expect(box.checked).toBe(false);
+    expect(fixture.nativeElement.querySelector('aside')).toBeNull(); // animazioni spente: niente anteprima
 
     select.value = 'snow';
     select.dispatchEvent(new Event('change'));
@@ -28,6 +33,8 @@ describe('DashboardTemaComponent', () => {
     expect(req.request.body).toEqual({ theme: 'snow', animations: true });
     req.flush({ success: true });
     expect(service.nextEvent().theme).toBe('snow');
+    await fixture.whenStable();
+    expect(fixture.nativeElement.querySelectorAll('app-particles .particle.snow').length).toBe(28);
     expect(fixture.componentInstance.saving()).toBe(false);
   });
 });

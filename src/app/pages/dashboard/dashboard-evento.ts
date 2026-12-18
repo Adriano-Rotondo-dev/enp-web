@@ -8,7 +8,6 @@ import { NextEvent, emptyNextEvent } from '../../models/event.model';
 import { LoaderComponent } from '../../components/loader/loader';
 import { EventViewComponent } from '../../components/event-view/event-view';
 import { DashboardHeaderComponent } from './dashboard-header';
-import { DashboardTemaComponent } from './dashboard-tema';
 
 const LINEUP_ROWS = 4;
 
@@ -16,7 +15,7 @@ const LINEUP_ROWS = 4;
 // Con [planned] lo stesso modulo modifica un evento in programmazione (id vuoto = nuovo)
 @Component({
   selector: 'app-dashboard-evento',
-  imports: [FormsModule, LoaderComponent, EventViewComponent, DashboardHeaderComponent, DashboardTemaComponent],
+  imports: [FormsModule, LoaderComponent, EventViewComponent, DashboardHeaderComponent],
   templateUrl: './dashboard-evento.html'
 })
 export class DashboardEventoComponent implements OnInit, OnDestroy {
